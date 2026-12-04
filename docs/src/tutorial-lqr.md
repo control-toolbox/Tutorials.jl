@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [A simple Linear–quadratic regulator example](@id tutorial-lqr)
 
 ## Problem statement
