@@ -1,0 +1,9 @@
+build/
+node_modules/
+package-lock.json
+Manifest.toml
+!src/assets/Manifest.toml
+build-preview*/
+
+# page times written by CTBase.DevTools.track_documentation_build (docs/make.jl)
+.page-times.tsv

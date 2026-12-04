@@ -61,45 +61,39 @@ end
 nothing # hide
 ```
 
-!!! note "Matrix form alternative"
+:::: details Matrix form alternative (click to unfold)
 
-    ```@raw html
-    <details><summary>Click to unfold and see the matrix form.</summary>
-    ```
+The problem can also be written using matrix notation with the `backend=:default` option:
 
-    The problem can also be written using matrix notation with the `backend=:default` option:
+```@example main-lqr
+x0 = [ 0
+       1 ]
+A  = [ 0 1
+      -1 0 ]
+B  = [ 0
+       1 ]
+Q  = [ 1 0
+       0 1 ]
+R  = 1
+tf = 3
 
-    ```@example main-lqr
-    x0 = [ 0
-           1 ]
-    A  = [ 0 1
-          -1 0 ]
-    B  = [ 0
-           1 ]
-    Q  = [ 1 0
-           0 1 ]
-    R  = 1
-    tf = 3
+ocp = @def begin
+    t ∈ [0, tf], time
+    x ∈ R², state
+    u ∈ R, control
+    x(0) == x0
+    ẋ(t) == A * x(t) + B * u(t)
+    0.5∫( x(t)' * Q * x(t) + u(t)' * R * u(t) ) → min
+end
 
-    ocp = @def begin
-        t ∈ [0, tf], time
-        x ∈ R², state
-        u ∈ R, control
-        x(0) == x0
-        ẋ(t) == A * x(t) + B * u(t)
-        0.5∫( x(t)' * Q * x(t) + u(t)' * R * u(t) ) → min
-    end
+solve(ocp; backend=:default, display=false)
+```
 
-    solve(ocp; backend=:default, display=false)
-    ```
+!!! warning "Known issue"
 
-    !!! warning "Known issue"
+    Not using `backend=:default` with the ADNLPModels modeler (the default one) for the matrix form will lead to an error. This is a [known issue](@extref OptimalControl manual-abstract-known-issues).
 
-        Not using `backend=:default` with the ADNLPModels modeler (the default one) for the matrix form will lead to an error. This is a [known issue](@extref OptimalControl manual-abstract-known-issues).
-
-    ```@raw html
-    </details>
-    ```
+::::
 
 ## Solving the problem for different final times
 

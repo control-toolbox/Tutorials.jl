@@ -73,38 +73,26 @@ end
 _downloads_toml(".") # hide
 ```
 
-```@raw html
-<details style="margin-bottom: 0.5em; margin-top: 1em;"><summary>ℹ️ Version info</summary>
-```
+::: details ℹ️ Version info
 
 ```@example main
 versioninfo() # hide
 ```
 
-```@raw html
-</details>
-```
+:::
 
-```@raw html
-<details style="margin-bottom: 0.5em;"><summary>📦 Package status</summary>
-```
+::: details 📦 Package status
 
 ```@example main
 Pkg.status() # hide
 ```
 
-```@raw html
-</details>
-```
+:::
 
-```@raw html
-<details style="margin-bottom: 0.5em;"><summary>📚 Complete manifest</summary>
-```
+::: details 📚 Complete manifest
 
 ```@example main
 Pkg.status(; mode = PKGMODE_MANIFEST) # hide
 ```
 
-```@raw html
-</details>
-```
+:::
