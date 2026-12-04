@@ -1,7 +1,7 @@
 # [Constraints at intermediate times](@id tutorial-for-constraints-at-intermediate-times)
 
 ```@meta
-Draft = false
+Draft = true
 ```
 
 In this tutorial, we address a class of optimal control problems where constraints must be enforced at **intermediate times** $t_s \in (t_0, t_f)$, such as passing through a waypoint or stopping at a station. Since OptimalControl.jl does not natively support such constraints, we use a **multi-arc augmentation** technique with time normalisation.
