@@ -346,7 +346,7 @@ println("Shooting residual: ", norm(S(p0_sol)))
 We reconstruct the full trajectory from the shooting solution and plot it:
 
 ```@example main-cit
-sol_indirect = f_flow((0.0, 1.0), y0, p0_sol; saveat=range(0.0, 1.0, 200))
+sol_indirect = f_flow((0.0, 1.0), y0, p0_sol)
 plot_tram_solution(sol_indirect)
 ```
 
@@ -734,7 +734,7 @@ y0_hover_sol = copy(y0_hover_fixed)
 y0_hover_sol[7:8]  = vj1_sol
 y0_hover_sol[11:12] = vj2_sol
 
-sol_hover_indirect = f_hover((0.0, 1.0), y0_hover_sol, p0_hover_sol; saveat=range(0.0, 1.0, 200))
+sol_hover_indirect = f_hover((0.0, 1.0), y0_hover_sol, p0_hover_sol)
 plot_hover_state_costate(sol_hover_indirect)
 ```
 

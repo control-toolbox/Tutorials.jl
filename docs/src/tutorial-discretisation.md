@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Discretisation methods](@id tutorial-discretisation-methods)
 
 In this tutorial, we will explore the different discretisation methods available in the OptimalControl.jl package.

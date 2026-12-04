@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Optimal control problem with free initial time](@id tutorial-free-times-initial)
 
 This tutorial is part of a series on optimal control problems with free time variables.
@@ -153,9 +157,9 @@ Define the flows corresponding to the two control laws $u=+1$ and $u=-1$:
 const u_pos = 1
 const u_neg = -1
 
-# Each flow depends on tf since it is part of the optimization variables
-f_pos = Flow(ocp, (x, p, tf) -> u_pos)
-f_neg = Flow(ocp, (x, p, tf) -> u_neg)
+# Each flow depends on the variable t0, part of the optimization variables
+f_pos = Flow(ocp, (x, p, v) -> u_pos)
+f_neg = Flow(ocp, (x, p, v) -> u_neg)
 nothing # hide
 ```
 
@@ -172,8 +176,8 @@ function shoot!(s, p0, t1, t0)
     p_t0 = p0
 
     # Forward under u = +1, then u = -1
-    x_t1, p_t1 = f_pos(t0, x_t0, p_t0, t1)
-    x_tf, p_tf = f_neg(t1, x_t1, p_t1, tf)
+    x_t1, p_t1 = f_pos(t0, x_t0, p_t0, t1; variable=t0)
+    x_tf, p_tf = f_neg(t1, x_t1, p_t1, tf; variable=t0)
 
     u_t0 = 1  # Initial control
 
@@ -235,7 +239,7 @@ t0 = indirect_sol.u[4]
 
 # Reconstruct the full trajectory
 f = f_pos * (t1, f_neg)
-flow_sol = f((t0, tf), x0, p0; saveat=range(t0, tf, 200))
+flow_sol = f((t0, tf), x0, p0; variable=t0)
 
 # Plot comparison
 plot!(plt, flow_sol; label="indirect", color=:red, linestyle=:dash)

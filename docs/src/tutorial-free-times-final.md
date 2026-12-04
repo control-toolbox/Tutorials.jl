@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Optimal control problem with free final time](@id tutorial-free-times-final)
 
 This tutorial is part of a series on optimal control problems with free time variables.
@@ -171,8 +175,8 @@ function shoot!(s, p0, t1, tf)
     p_t0 = p0
 
     # Forward integration under u = +1, then u = -1
-    x_t1, p_t1 = f_pos(t0, x_t0, p_t0, t1)
-    x_tf, p_tf = f_neg(t1, x_t1, p_t1, tf)
+    x_t1, p_t1 = f_pos(t0, x_t0, p_t0, t1; variable=tf)
+    x_tf, p_tf = f_neg(t1, x_t1, p_t1, tf; variable=tf)
 
     u_tf = -1  # Final control
 
@@ -234,7 +238,7 @@ tf = indirect_sol.u[4]
 
 # Reconstruct the full trajectory
 f = f_pos * (t1, f_neg)
-flow_sol = f((t0, tf), x0, p0; saveat=range(t0, tf, 200))
+flow_sol = f((t0, tf), x0, p0; variable=tf)
 
 # Plot comparison
 plot!(plt, flow_sol; label="indirect", color=2)
