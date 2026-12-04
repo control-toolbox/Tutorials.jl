@@ -1,15 +1,16 @@
 name: Documentation
 run-name: "Documentation${{ inputs.pr && format(' #{0}', inputs.pr) || '' }}"
 
+# On a pull request, a label starts its own run through Labels.yml
+# (CTActions docs/workflows/label-dispatch.md).
+
 on:
   push:
     branches:
       - main
     tags:
       - 'v[0-9]+\.[0-9]+\.[0-9]+'   # v0.26.0 yes, v0.26.0-beta no
-  pull_request:
-    types: [labeled, synchronize, reopened]
-  # run on a pull request by label-dispatch.yml: a label it adds triggers no pull_request
+  # run on a tag by ReleaseTag.yml: a tag it creates triggers no push event
   workflow_dispatch:
     inputs:
       pr:
@@ -23,12 +24,6 @@ on:
 
 jobs:
   call:
-    if: >
-      github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'run documentation') &&
-        (github.event.action != 'labeled' ||
-         github.event.label.name == 'run documentation' ||
-         github.event.label.name == 'documentation push preview'))
     uses: control-toolbox/CTActions/.github/workflows/documentation.yml@main
     with:
       use_ct_registry: true
