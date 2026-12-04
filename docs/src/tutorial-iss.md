@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Indirect simple shooting](@id tutorial-indirect-simple-shooting)
 
 In this tutorial we present the indirect simple shooting method on a simple example.
@@ -308,7 +312,7 @@ function Plots.plot(S::Function, p0::Float64; Np0=20, kwargs...)
     xs  = zeros(length(p0s), length(times)) 
     ps  = zeros(length(p0s), length(times)) 
     for i ∈ eachindex(p0s) 
-        sol = φ((t0, tf), x0, p0s[i], saveat=times)
+        sol = φ(times, x0, p0s[i])
         xs[i, :] .= state(sol).(times) 
         ps[i, :] .= costate(sol).(times) 
     end 
