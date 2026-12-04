@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Free initial and final times](@id tutorial-free-times-final-initial)
 
 This tutorial is part of a series on optimal control problems with free time variables.
