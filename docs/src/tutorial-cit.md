@@ -146,91 +146,92 @@ sol_direct # hide
 
 Since the augmented problem is defined on the normalised time $s \in [0, 1]$, the solution from OptimalControl.jl is given in terms of $s$. To visualise the trajectory in real time, we need to **reassemble the arcs**: extract the state and control for each arc, map $s$ back to physical time via $\varphi_k(s)$, and insert the stop phases between arcs.
 
-!!! details "Code for plotting"
+::: details Code for plotting
 
-    ```@example main-cit
-    function plot_tram_solution(sol)
-        # Extract state, control, and costate from the augmented solution
-        t = time_grid(sol)
-        Y = state(sol).(t)
-        W = control(sol).(t)
-        P = costate(sol).(t)
+```@example main-cit
+function plot_tram_solution(sol)
+    # Extract state, control, and costate from the augmented solution
+    t = time_grid(sol)
+    Y = state(sol).(t)
+    W = control(sol).(t)
+    P = costate(sol).(t)
 
-        # Real-time grids for each arc (excluding stops)
-        t_arc1 = t0 .+ Δt1 .* t
-        t_arc2 = (t1 + stop_time_1) .+ Δt2 .* t
-        t_arc3 = (t2 + stop_time_2) .+ Δt3 .* t
+    # Real-time grids for each arc (excluding stops)
+    t_arc1 = t0 .+ Δt1 .* t
+    t_arc2 = (t1 + stop_time_1) .+ Δt2 .* t
+    t_arc3 = (t2 + stop_time_2) .+ Δt3 .* t
 
-        # Extract per-arc states, controls, and costates
-        pos1_vals = [y[1] for y in Y];  vel1_vals = [y[2] for y in Y];  acc1_vals = [w[1] for w in W]
-        pos2_vals = [y[3] for y in Y];  vel2_vals = [y[4] for y in Y];  acc2_vals = [w[2] for w in W]
-        pos3_vals = [y[5] for y in Y];  vel3_vals = [y[6] for y in Y];  acc3_vals = [w[3] for w in W]
+    # Extract per-arc states, controls, and costates
+    pos1_vals = [y[1] for y in Y];  vel1_vals = [y[2] for y in Y];  acc1_vals = [w[1] for w in W]
+    pos2_vals = [y[3] for y in Y];  vel2_vals = [y[4] for y in Y];  acc2_vals = [w[2] for w in W]
+    pos3_vals = [y[5] for y in Y];  vel3_vals = [y[6] for y in Y];  acc3_vals = [w[3] for w in W]
 
-        ppos1_vals = [p[1] for p in P];  pvel1_vals = [p[2] for p in P]
-        ppos2_vals = [p[3] for p in P];  pvel2_vals = [p[4] for p in P]
-        ppos3_vals = [p[5] for p in P];  pvel3_vals = [p[6] for p in P]
+    ppos1_vals = [p[1] for p in P];  pvel1_vals = [p[2] for p in P]
+    ppos2_vals = [p[3] for p in P];  pvel2_vals = [p[4] for p in P]
+    ppos3_vals = [p[5] for p in P];  pvel3_vals = [p[6] for p in P]
 
-        # Build full real-time arrays including stop phases
-        # Arc 1
-        t_all = collect(t_arc1)
-        pos_all = copy(pos1_vals);  vel_all = copy(vel1_vals);  acc_all = copy(acc1_vals)
-        ppos_all = copy(ppos1_vals); pvel_all = copy(pvel1_vals)
+    # Build full real-time arrays including stop phases
+    # Arc 1
+    t_all = collect(t_arc1)
+    pos_all = copy(pos1_vals);  vel_all = copy(vel1_vals);  acc_all = copy(acc1_vals)
+    ppos_all = copy(ppos1_vals); pvel_all = copy(pvel1_vals)
 
-        # Stop at station 1 (hold terminal costate to visualise jumps)
-        append!(t_all, range(t_arc1[end], t1 + stop_time_1; length=10))
-        append!(pos_all, fill(station_1, 10));  append!(vel_all, zeros(10));  append!(acc_all, zeros(10))
-        append!(ppos_all, fill(ppos1_vals[end], 10)); append!(pvel_all, fill(pvel1_vals[end], 10))
+    # Stop at station 1 (hold terminal costate to visualise jumps)
+    append!(t_all, range(t_arc1[end], t1 + stop_time_1; length=10))
+    append!(pos_all, fill(station_1, 10));  append!(vel_all, zeros(10));  append!(acc_all, zeros(10))
+    append!(ppos_all, fill(ppos1_vals[end], 10)); append!(pvel_all, fill(pvel1_vals[end], 10))
 
-        # Arc 2
-        append!(t_all, collect(t_arc2))
-        append!(pos_all, pos2_vals);  append!(vel_all, vel2_vals);  append!(acc_all, acc2_vals)
-        append!(ppos_all, ppos2_vals); append!(pvel_all, pvel2_vals)
+    # Arc 2
+    append!(t_all, collect(t_arc2))
+    append!(pos_all, pos2_vals);  append!(vel_all, vel2_vals);  append!(acc_all, acc2_vals)
+    append!(ppos_all, ppos2_vals); append!(pvel_all, pvel2_vals)
 
-        # Stop at station 2
-        append!(t_all, range(t_arc2[end], t2 + stop_time_2; length=10))
-        append!(pos_all, fill(station_2, 10));  append!(vel_all, zeros(10));  append!(acc_all, zeros(10))
-        append!(ppos_all, fill(ppos2_vals[end], 10)); append!(pvel_all, fill(pvel2_vals[end], 10))
+    # Stop at station 2
+    append!(t_all, range(t_arc2[end], t2 + stop_time_2; length=10))
+    append!(pos_all, fill(station_2, 10));  append!(vel_all, zeros(10));  append!(acc_all, zeros(10))
+    append!(ppos_all, fill(ppos2_vals[end], 10)); append!(pvel_all, fill(pvel2_vals[end], 10))
 
-        # Arc 3
-        append!(t_all, collect(t_arc3))
-        append!(pos_all, pos3_vals);  append!(vel_all, vel3_vals);  append!(acc_all, acc3_vals)
-        append!(ppos_all, ppos3_vals); append!(pvel_all, pvel3_vals)
+    # Arc 3
+    append!(t_all, collect(t_arc3))
+    append!(pos_all, pos3_vals);  append!(vel_all, vel3_vals);  append!(acc_all, acc3_vals)
+    append!(ppos_all, ppos3_vals); append!(pvel_all, pvel3_vals)
 
-        # Font settings (matching CTModels.jl defaults)
-        title_font = font(10, Plots.default(:fontfamily))
-        label_font_size = 10
+    # Font settings (matching CTModels.jl defaults)
+    title_font = font(10, Plots.default(:fontfamily))
+    label_font_size = 10
 
-        # State (left column)
-        plt1 = plot(t_all, pos_all; title="state", xlabel="t (s)", ylabel="position (m)", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt1, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
+    # State (left column)
+    plt1 = plot(t_all, pos_all; title="state", xlabel="t (s)", ylabel="position (m)", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt1, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
 
-        plt3 = plot(t_all, vel_all; xlabel="t (s)", ylabel="velocity (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt3, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
+    plt3 = plot(t_all, vel_all; xlabel="t (s)", ylabel="velocity (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt3, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
 
-        plt_state = plot(plt1, plt3; layout=(2, 1))
+    plt_state = plot(plt1, plt3; layout=(2, 1))
 
-        # Costate (right column)
-        plt2 = plot(t_all, ppos_all; title="costate", xlabel="t (s)", ylabel="p_pos", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt2, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
+    # Costate (right column)
+    plt2 = plot(t_all, ppos_all; title="costate", xlabel="t (s)", ylabel="p_pos", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt2, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
 
-        plt4 = plot(t_all, pvel_all; xlabel="t (s)", ylabel="p_vel", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt4, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
+    plt4 = plot(t_all, pvel_all; xlabel="t (s)", ylabel="p_vel", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt4, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
 
-        plt_costate = plot(plt2, plt4; layout=(2, 1))
+    plt_costate = plot(plt2, plt4; layout=(2, 1))
 
-        # State | costate side by side
-        plt_sc = plot(plt_state, plt_costate; layout=(1, 2))
+    # State | costate side by side
+    plt_sc = plot(plt_state, plt_costate; layout=(1, 2))
 
-        # Control (full width)
-        plt5 = plot(t_all, acc_all; title="control", xlabel="t (s)", ylabel="acceleration (m/s²)", label=false, linewidth=2, color=:orange, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt5, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
+    # Control (full width)
+    plt5 = plot(t_all, acc_all; title="control", xlabel="t (s)", ylabel="acceleration (m/s²)", label=false, linewidth=2, color=:orange, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt5, [t1, t1 + stop_time_1, t2, t2 + stop_time_2, t3]; linestyle=:dash, color=:gray, label=false)
 
-        l_final = @layout [a{0.67h}; b{0.33h}]
-        plot(plt_sc, plt5; layout=l_final, size=(800, 600), leftmargin=10px, bottommargin=10px)
-    end
-    nothing # hide
-    ```
+    l_final = @layout [a{0.67h}; b{0.33h}]
+    plot(plt_sc, plt5; layout=l_final, size=(800, 600), leftmargin=10px, bottommargin=10px)
+end
+nothing # hide
+```
 
+:::
 We can now plot the solution:
 
 ```@example main-cit
@@ -455,106 +456,107 @@ sol_hover_direct # hide
 
 We visualise the hovercraft solution in three complementary views: **state and costate** (to reveal the PMP structure), **control** (the thrust components), and **trajectory** (the 2D path through waypoints).
 
-!!! details "Code for plotting"
+::: details Code for plotting
 
-    ```@example main-cit
-    # Common extraction of real-time arrays from a hovercraft solution
-    function hover_extract(sol)
-        s_grid = time_grid(sol)
-        Y = state(sol).(s_grid)
-        W = control(sol).(s_grid)
-        P = costate(sol).(s_grid)
+```@example main-cit
+# Common extraction of real-time arrays from a hovercraft solution
+function hover_extract(sol)
+    s_grid = time_grid(sol)
+    Y = state(sol).(s_grid)
+    W = control(sol).(s_grid)
+    P = costate(sol).(s_grid)
 
-        t_all = vcat(tw[1] .+ Δτ1 .* s_grid, tw[2] .+ Δτ2 .* s_grid, tw[3] .+ Δτ3 .* s_grid)
+    t_all = vcat(tw[1] .+ Δτ1 .* s_grid, tw[2] .+ Δτ2 .* s_grid, tw[3] .+ Δτ3 .* s_grid)
 
-        x_all   = vcat([y[1]  for y in Y], [y[5]  for y in Y], [y[9]  for y in Y])
-        y_all   = vcat([y[2]  for y in Y], [y[6]  for y in Y], [y[10] for y in Y])
-        vx_all  = vcat([y[3]  for y in Y], [y[7]  for y in Y], [y[11] for y in Y])
-        vy_all  = vcat([y[4]  for y in Y], [y[8]  for y in Y], [y[12] for y in Y])
-        ux_all  = vcat([w[1]  for w in W], [w[3]  for w in W], [w[5]  for w in W])
-        uy_all  = vcat([w[2]  for w in W], [w[4]  for w in W], [w[6]  for w in W])
+    x_all   = vcat([y[1]  for y in Y], [y[5]  for y in Y], [y[9]  for y in Y])
+    y_all   = vcat([y[2]  for y in Y], [y[6]  for y in Y], [y[10] for y in Y])
+    vx_all  = vcat([y[3]  for y in Y], [y[7]  for y in Y], [y[11] for y in Y])
+    vy_all  = vcat([y[4]  for y in Y], [y[8]  for y in Y], [y[12] for y in Y])
+    ux_all  = vcat([w[1]  for w in W], [w[3]  for w in W], [w[5]  for w in W])
+    uy_all  = vcat([w[2]  for w in W], [w[4]  for w in W], [w[6]  for w in W])
 
-        px_all  = vcat([p[1]  for p in P], [p[5]  for p in P], [p[9]  for p in P])
-        py_all  = vcat([p[2]  for p in P], [p[6]  for p in P], [p[10] for p in P])
-        pvx_all = vcat([p[3]  for p in P], [p[7]  for p in P], [p[11] for p in P])
-        pvy_all = vcat([p[4]  for p in P], [p[8]  for p in P], [p[12] for p in P])
+    px_all  = vcat([p[1]  for p in P], [p[5]  for p in P], [p[9]  for p in P])
+    py_all  = vcat([p[2]  for p in P], [p[6]  for p in P], [p[10] for p in P])
+    pvx_all = vcat([p[3]  for p in P], [p[7]  for p in P], [p[11] for p in P])
+    pvy_all = vcat([p[4]  for p in P], [p[8]  for p in P], [p[12] for p in P])
 
-        return (t_all, x_all, y_all, vx_all, vy_all, ux_all, uy_all,
-                px_all, py_all, pvx_all, pvy_all)
-    end
+    return (t_all, x_all, y_all, vx_all, vy_all, ux_all, uy_all,
+            px_all, py_all, pvx_all, pvy_all)
+end
 
-    # Font settings (matching CTModels.jl defaults)
-    title_font = font(10, Plots.default(:fontfamily))
-    label_font_size = 10
-    vlines = collect(tw[2:end-1])
-    vlines_end = vcat(vlines, [tw[end]])
+# Font settings (matching CTModels.jl defaults)
+title_font = font(10, Plots.default(:fontfamily))
+label_font_size = 10
+vlines = collect(tw[2:end-1])
+vlines_end = vcat(vlines, [tw[end]])
 
-    # 1. State | Costate (4 rows x 2 columns)
-    function plot_hover_state_costate(sol)
-        # NB: name the position costates pxx/pxy (not px/py): a local `px` would
-        # shadow the `px` pixel unit from Plots.PlotMeasures, turning `10px` in the
-        # margins below into a vector and breaking the layout.
-        (t, x, y, vx, vy, _, _, pxx, pxy, pvx, pvy) = hover_extract(sol)
+# 1. State | Costate (4 rows x 2 columns)
+function plot_hover_state_costate(sol)
+    # NB: name the position costates pxx/pxy (not px/py): a local `px` would
+    # shadow the `px` pixel unit from Plots.PlotMeasures, turning `10px` in the
+    # margins below into a vector and breaking the layout.
+    (t, x, y, vx, vy, _, _, pxx, pxy, pvx, pvy) = hover_extract(sol)
 
-        plt_x = plot(t, x; title="state", ylabel="x (m)", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_x, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_x = plot(t, x; title="state", ylabel="x (m)", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_x, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_px = plot(t, pxx; title="costate", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_px, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_px = plot(t, pxx; title="costate", label=false, linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_px, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_y = plot(t, y; ylabel="y (m)", label=false, linewidth=2, color=:blue, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_y, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_y = plot(t, y; ylabel="y (m)", label=false, linewidth=2, color=:blue, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_y, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_py = plot(t, pxy; label=false, linewidth=2, color=:blue, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_py, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_py = plot(t, pxy; label=false, linewidth=2, color=:blue, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_py, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_vx = plot(t, vx; ylabel="vx (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_vx, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_vx = plot(t, vx; ylabel="vx (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_vx, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_pvx = plot(t, pvx; label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_pvx, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_pvx = plot(t, pvx; label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_pvx, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_vy = plot(t, vy; xlabel="t (s)", ylabel="vy (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_vy, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_vy = plot(t, vy; xlabel="t (s)", ylabel="vy (m/s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_vy, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_pvy = plot(t, pvy; xlabel="t (s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_pvy, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_pvy = plot(t, pvy; xlabel="t (s)", label=false, linewidth=2, color=:green, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_pvy, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plot(plt_x, plt_px, plt_y, plt_py, plt_vx, plt_pvx, plt_vy, plt_pvy;
-             layout=(4, 2), size=(800, 600), leftmargin=10px, bottommargin=10px)
-    end
+    plot(plt_x, plt_px, plt_y, plt_py, plt_vx, plt_pvx, plt_vy, plt_pvy;
+         layout=(4, 2), size=(800, 600), leftmargin=10px, bottommargin=10px)
+end
 
-    # 2. Control (1 row x 2 columns)
-    function plot_hover_control(sol)
-        (t, _, _, _, _, ux, uy, _, _, _, _) = hover_extract(sol)
+# 2. Control (1 row x 2 columns)
+function plot_hover_control(sol)
+    (t, _, _, _, _, ux, uy, _, _, _, _) = hover_extract(sol)
 
-        plt_ux = plot(t, ux; title="control", ylabel="ux (m/s²)", label=false, linewidth=2, color=:orange, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_ux, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_ux = plot(t, ux; title="control", ylabel="ux (m/s²)", label=false, linewidth=2, color=:orange, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_ux, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plt_uy = plot(t, uy; xlabel="t (s)", ylabel="uy (m/s²)", label=false, linewidth=2, color=:orange, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        vline!(plt_uy, vlines_end; linestyle=:dash, color=:gray, label=false)
+    plt_uy = plot(t, uy; xlabel="t (s)", ylabel="uy (m/s²)", label=false, linewidth=2, color=:orange, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    vline!(plt_uy, vlines_end; linestyle=:dash, color=:gray, label=false)
 
-        plot(plt_ux, plt_uy; layout=(2, 1), size=(800, 400), leftmargin=10px, bottommargin=10px)
-    end
+    plot(plt_ux, plt_uy; layout=(2, 1), size=(800, 400), leftmargin=10px, bottommargin=10px)
+end
 
-    # 3. 2D trajectory
-    function plot_hover_trajectory(sol)
-        s_grid = time_grid(sol)
-        Y = state(sol).(s_grid)
+# 3. 2D trajectory
+function plot_hover_trajectory(sol)
+    s_grid = time_grid(sol)
+    Y = state(sol).(s_grid)
 
-        x1v = [y[1] for y in Y];  y1v = [y[2] for y in Y]
-        x2v = [y[5] for y in Y];  y2v = [y[6] for y in Y]
-        x3v = [y[9] for y in Y];  y3v = [y[10] for y in Y]
+    x1v = [y[1] for y in Y];  y1v = [y[2] for y in Y]
+    x2v = [y[5] for y in Y];  y2v = [y[6] for y in Y]
+    x3v = [y[9] for y in Y];  y3v = [y[10] for y in Y]
 
-        plt = plot(x1v, y1v; title="position", label="arc 1", linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
-        plot!(plt, x2v, y2v; label="arc 2", linewidth=2, color=:green)
-        plot!(plt, x3v, y3v; label="arc 3", linewidth=2, color=:red)
-        scatter!(plt, xw[1,:], xw[2,:]; label="waypoints", markersize=7, color=:black, markershape=:star5)
-        plot!(plt; xlabel="x (m)", ylabel="y (m)", aspect_ratio=:equal, size=(800, 400), leftmargin=10px, bottommargin=10px)
-    end
-    nothing # hide
-    ```
+    plt = plot(x1v, y1v; title="position", label="arc 1", linewidth=2, color=:blue, titlefont=title_font, xguidefontsize=label_font_size, yguidefontsize=label_font_size)
+    plot!(plt, x2v, y2v; label="arc 2", linewidth=2, color=:green)
+    plot!(plt, x3v, y3v; label="arc 3", linewidth=2, color=:red)
+    scatter!(plt, xw[1,:], xw[2,:]; label="waypoints", markersize=7, color=:black, markershape=:star5)
+    plot!(plt; xlabel="x (m)", ylabel="y (m)", aspect_ratio=:equal, size=(800, 400), leftmargin=10px, bottommargin=10px)
+end
+nothing # hide
+```
 
+:::
 #### Direct solution: state and costate
 
 The left column shows the state components (position $x, y$ and velocity $v_x, v_y$); the right column shows the corresponding costates. The vertical dashed lines mark the waypoint times. Note how the **velocity costates** $p^v_x$ and $p^v_y$ are **continuous** across junctions, while the **position costates** $p^x_x$ and $p^x_y$ may **jump** — this is the key structural difference from the tram problem.

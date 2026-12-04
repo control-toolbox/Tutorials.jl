@@ -71,70 +71,65 @@ end
 nothing # hide
 ```
 
-!!! note "Plotting utility functions"
+::: details Plotting utility functions (click to unfold)
 
-    ```@raw html
-    <details><summary>Click to unfold the plotting functions.</summary>
-    ```
+```@example main-mpc
+function plot_state!(plt, x, y, θ; color=1)
+    plot!(plt, [x], [y], marker=:circle, legend=false, color=color, markerstrokecolor=color, markersize=5, z_order=:front)
+    quiver!(plt, [x], [y], quiver=([cos(θ)], [sin(θ)]), color=color, linewidth=2, z_order=:front)
+    return plt
+end
 
-    ```@example main-mpc
-    function plot_state!(plt, x, y, θ; color=1)
-        plot!(plt, [x], [y], marker=:circle, legend=false, color=color, markerstrokecolor=color, markersize=5, z_order=:front)
-        quiver!(plt, [x], [y], quiver=([cos(θ)], [sin(θ)]), color=color, linewidth=2, z_order=:front)
-        return plt
-    end
-
-    function plot_current!(plt; current=current, N=10, scaling=1)
-        for x ∈ range(xlims(plt)..., N)
-            for y ∈ range(ylims(plt)..., N)
-                w = scaling*current(x, y)
-                quiver!(plt, [x], [y], quiver=([w[1]], [w[2]]), color=:black, linewidth=0.5, z_order=:back)
-            end
+function plot_current!(plt; current=current, N=10, scaling=1)
+    for x ∈ range(xlims(plt)..., N)
+        for y ∈ range(ylims(plt)..., N)
+            w = scaling*current(x, y)
+            quiver!(plt, [x], [y], quiver=([w[1]], [w[2]]), color=:black, linewidth=0.5, z_order=:back)
         end
-        return plt
     end
+    return plt
+end
 
-    function plot_trajectory!(plt, t, x, y, θ; N=5) # N: number of points where we will display θ
+function plot_trajectory!(plt, t, x, y, θ; N=5) # N: number of points where we will display θ
 
-        # trajectory
-        plot!(plt, x.(t), y.(t), legend=false, color=1, linewidth=2, z_order=:front)
+    # trajectory
+    plot!(plt, x.(t), y.(t), legend=false, color=1, linewidth=2, z_order=:front)
 
-        if N > 0
+    if N > 0
 
-            # length of the path
-            s = 0
-            for i ∈ 2:length(t)
-                s += norm([x(t[i]), y(t[i])] - [x(t[i-1]), y(t[i-1])])
-            end
-
-            # interval of length
-            Δs = s/(N+1)
-            tis = []
-            s = 0
-            for i ∈ 2:length(t)
-                s += norm([x(t[i]), y(t[i])] - [x(t[i-1]), y(t[i-1])])
-                if s > Δs && length(tis) < N
-                    push!(tis, t[i])
-                    s = 0
-                end
-            end
-
-            # display intermediate points
-            for ti ∈ tis
-                plot_state!(plt, x(ti), y(ti), θ(ti); color=1)
-            end
-
+        # length of the path
+        s = 0
+        for i ∈ 2:length(t)
+            s += norm([x(t[i]), y(t[i])] - [x(t[i-1]), y(t[i-1])])
         end
 
-        return plt
-        
-    end
-    nothing # hide
-    ```
+        # interval of length
+        Δs = s/(N+1)
+        tis = []
+        s = 0
+        for i ∈ 2:length(t)
+            s += norm([x(t[i]), y(t[i])] - [x(t[i-1]), y(t[i-1])])
+            if s > Δs && length(tis) < N
+                push!(tis, t[i])
+                s = 0
+            end
+        end
 
-    ```@raw html
-    </details>
-    ```
+        # display intermediate points
+        for ti ∈ tis
+            plot_state!(plt, x(ti), y(ti), θ(ti); color=1)
+        end
+
+    end
+
+    return plt
+    
+end
+nothing # hide
+```
+
+:::
+
 
 ```@example main-mpc
 # Display the boundary conditions and the current in the augmented phase plane
@@ -266,42 +261,37 @@ The trajectory shows the ship's path when assuming the current is constant and e
 
 In the previous simulation, we assumed that the current is constant. However, from a practical standpoint, the current depends on the position $(x, y)$. Given a current model, provided by the function `current`, we can simulate the actual trajectory of the ship, as long as we have the initial condition and the control over time.
 
-!!! note "Realistic trajectory simulation function"
+::: details Realistic trajectory simulation function (click to unfold)
 
-    ```@raw html
-    <details><summary>Click to unfold the simulation code.</summary>
-    ```
-
-    ```@example main-mpc
-    function realistic_trajectory(tf, t0, x0, y0, θ0, u, current; abstol=1e-12, reltol=1e-12, saveat=[])
-        
-        function rhs!(dq, q, dummy, t)
-            x, y, θ = q
-            w = current(x, y)
-            dq[1] = w[1] + cos(θ)
-            dq[2] = w[2] + sin(θ)
-            dq[3] = u(t)
-        end
-        
-        q0 = [x0, y0, θ0]
-        tspan = (t0, tf)
-        ode = ODEProblem(rhs!, q0, tspan)
-        sol = OrdinaryDiffEq.solve(ode, Tsit5(), abstol=abstol, reltol=reltol, saveat=saveat)
-
-        t = sol.t
-        x = t -> sol(t)[1]
-        y = t -> sol(t)[2]
-        θ = t -> sol(t)[3]
-
-        return t, x, y, θ
-        
+```@example main-mpc
+function realistic_trajectory(tf, t0, x0, y0, θ0, u, current; abstol=1e-12, reltol=1e-12, saveat=[])
+    
+    function rhs!(dq, q, dummy, t)
+        x, y, θ = q
+        w = current(x, y)
+        dq[1] = w[1] + cos(θ)
+        dq[2] = w[2] + sin(θ)
+        dq[3] = u(t)
     end
-    nothing # hide
-    ```
+    
+    q0 = [x0, y0, θ0]
+    tspan = (t0, tf)
+    ode = ODEProblem(rhs!, q0, tspan)
+    sol = OrdinaryDiffEq.solve(ode, Tsit5(), abstol=abstol, reltol=reltol, saveat=saveat)
 
-    ```@raw html
-    </details>
-    ```
+    t = sol.t
+    x = t -> sol(t)[1]
+    y = t -> sol(t)[2]
+    θ = t -> sol(t)[3]
+
+    return t, x, y, θ
+    
+end
+nothing # hide
+```
+
+:::
+
 
 ```@example main-mpc
 # Realistic trajectory

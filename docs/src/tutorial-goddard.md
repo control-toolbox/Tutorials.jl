@@ -412,108 +412,103 @@ indirect_sol = f((t0, tf), x0, p0; variable=tf) # compute the solution: state, c
 plot!(plt, indirect_sol; label="indirect", color=2)
 ```
 
-!!! note "Numerical comparison between direct and indirect solutions"
+::: details Numerical comparison between direct and indirect solutions (click to unfold and get the code)
 
-    ```@raw html
-    <details><summary>Click to unfold and get the code for numerical comparisons.</summary>
-    ```
+```@example main-goddard
+using Printf
 
-    ```@example main-goddard
-    using Printf
-
-    function L2_norm(T, X)
-        # T and X are supposed to be one dimensional
-        s = 0.0
-        for i in 1:(length(T) - 1)
-            s += 0.5 * (X[i]^2 + X[i + 1]^2) * (T[i + 1] - T[i])
-        end
-        return √(s)
+function L2_norm(T, X)
+    # T and X are supposed to be one dimensional
+    s = 0.0
+    for i in 1:(length(T) - 1)
+        s += 0.5 * (X[i]^2 + X[i + 1]^2) * (T[i + 1] - T[i])
     end
+    return √(s)
+end
 
-    function print_numerical_comparisons(direct_sol, indirect_sol)
+function print_numerical_comparisons(direct_sol, indirect_sol)
 
-        # get time grids
-        t_dir = time_grid(direct_sol)
-        t_ind = time_grid(indirect_sol)
+    # get time grids
+    t_dir = time_grid(direct_sol)
+    t_ind = time_grid(indirect_sol)
 
-        # create common time grid (union of both grids)
-        t_common = unique(sort([t_dir..., t_ind...]))
+    # create common time grid (union of both grids)
+    t_common = unique(sort([t_dir..., t_ind...]))
 
-        # interpolate both solutions on common grid
-        x_dir_func = state(direct_sol)
-        u_dir_func = control(direct_sol)
-        x_ind_func = state(indirect_sol)
-        u_ind_func = control(indirect_sol)
+    # interpolate both solutions on common grid
+    x_dir_func = state(direct_sol)
+    u_dir_func = control(direct_sol)
+    x_ind_func = state(indirect_sol)
+    u_ind_func = control(indirect_sol)
 
-        x_dir = x_dir_func.(t_common)
-        u_dir = u_dir_func.(t_common)
-        x_ind = x_ind_func.(t_common)
-        u_ind = u_ind_func.(t_common)
+    x_dir = x_dir_func.(t_common)
+    u_dir = u_dir_func.(t_common)
+    x_ind = x_ind_func.(t_common)
+    u_ind = u_ind_func.(t_common)
 
-        v_dir = variable(direct_sol)
-        o_dir = objective(direct_sol)
-        i_dir = iterations(direct_sol)
+    v_dir = variable(direct_sol)
+    o_dir = objective(direct_sol)
+    i_dir = iterations(direct_sol)
 
-        v_ind = variable(indirect_sol)
-        o_ind = objective(indirect_sol)
+    v_ind = variable(indirect_sol)
+    o_ind = objective(indirect_sol)
 
-        x_vars = ["r", "v", "m"]
-        u_vars = ["u"]
-        v_vars = ["tf"]
+    x_vars = ["r", "v", "m"]
+    u_vars = ["u"]
+    v_vars = ["tf"]
 
-        println("┌─ Goddard problem: direct vs indirect")
-        println("│")
-        println("├─  Number of Iterations")
-        @printf("│     Direct: %d\n", i_dir)
-        println("│")
+    println("┌─ Goddard problem: direct vs indirect")
+    println("│")
+    println("├─  Number of Iterations")
+    @printf("│     Direct: %d\n", i_dir)
+    println("│")
 
-        # States
-        println("├─  States (L2 Norms)")
-        for i in eachindex(x_vars)
-            xi_dir = [x_dir[k][i] for k in eachindex(t_common)]
-            xi_ind = [x_ind[k][i] for k in eachindex(t_common)]
-            L2_ae = L2_norm(t_common, xi_dir - xi_ind)
-            L2_re = L2_ae / (0.5 * (L2_norm(t_common, xi_dir) + L2_norm(t_common, xi_ind)))
-            @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", x_vars[i], L2_ae, L2_re)
-        end
-        println("│")
-
-        # Controls
-        println("├─  Controls (L2 Norms)")
-        for i in eachindex(u_vars)
-            ui_dir = [u_dir[k][i] for k in eachindex(t_common)]
-            ui_ind = [u_ind[k][i] for k in eachindex(t_common)]
-            L2_ae = L2_norm(t_common, ui_dir - ui_ind)
-            L2_re = L2_ae / (0.5 * (L2_norm(t_common, ui_dir) + L2_norm(t_common, ui_ind)))
-            @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", u_vars[i], L2_ae, L2_re)
-        end
-        println("│")
-
-        # Variables
-        println("├─  Variables")
-        for i in eachindex(v_vars)
-            vi_dir = v_dir[i]
-            vi_ind = v_ind[i]
-            vi_ae = abs(vi_dir - vi_ind)
-            vi_re = vi_ae / (0.5 * (abs(vi_dir) + abs(vi_ind)))
-            @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", v_vars[i], vi_ae, vi_re)
-        end
-        println("│")
-
-        # Objective
-        println("├─  Objective")
-        o_ae = abs(o_dir - o_ind)
-        o_re = o_ae / (0.5 * (abs(o_dir) + abs(o_ind)))
-        @printf("│            Abs: %.3e   Rel: %.3e\n", o_ae, o_re)
-        println("└─")
-        return nothing
+    # States
+    println("├─  States (L2 Norms)")
+    for i in eachindex(x_vars)
+        xi_dir = [x_dir[k][i] for k in eachindex(t_common)]
+        xi_ind = [x_ind[k][i] for k in eachindex(t_common)]
+        L2_ae = L2_norm(t_common, xi_dir - xi_ind)
+        L2_re = L2_ae / (0.5 * (L2_norm(t_common, xi_dir) + L2_norm(t_common, xi_ind)))
+        @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", x_vars[i], L2_ae, L2_re)
     end
-    nothing # hide
-    ```
+    println("│")
 
-    ```@raw html
-    </details>
-    ```
+    # Controls
+    println("├─  Controls (L2 Norms)")
+    for i in eachindex(u_vars)
+        ui_dir = [u_dir[k][i] for k in eachindex(t_common)]
+        ui_ind = [u_ind[k][i] for k in eachindex(t_common)]
+        L2_ae = L2_norm(t_common, ui_dir - ui_ind)
+        L2_re = L2_ae / (0.5 * (L2_norm(t_common, ui_dir) + L2_norm(t_common, ui_ind)))
+        @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", u_vars[i], L2_ae, L2_re)
+    end
+    println("│")
+
+    # Variables
+    println("├─  Variables")
+    for i in eachindex(v_vars)
+        vi_dir = v_dir[i]
+        vi_ind = v_ind[i]
+        vi_ae = abs(vi_dir - vi_ind)
+        vi_re = vi_ae / (0.5 * (abs(vi_dir) + abs(vi_ind)))
+        @printf("│     %-6s Abs: %.3e   Rel: %.3e\n", v_vars[i], vi_ae, vi_re)
+    end
+    println("│")
+
+    # Objective
+    println("├─  Objective")
+    o_ae = abs(o_dir - o_ind)
+    o_re = o_ae / (0.5 * (abs(o_dir) + abs(o_ind)))
+    @printf("│            Abs: %.3e   Rel: %.3e\n", o_ae, o_re)
+    println("└─")
+    return nothing
+end
+nothing # hide
+```
+
+:::
+
 
 We now compare numerically the direct and indirect solutions. The comparison includes L2 norms for the state and control variables, as well as absolute and relative errors for the variable (final time) and the objective. The L2 norm is computed using the trapezoidal rule over the time grid of the direct solution.
 

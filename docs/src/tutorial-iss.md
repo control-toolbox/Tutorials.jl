@@ -273,9 +273,7 @@ println("Hamiltonian variation: max|H(t) - H(0)| = ", maximum(abs.(H_vals .- H_v
 
 In the indirect shooting method, the search for the optimal control is replaced by the computation of its associated extremal. This computation is equivalent to finding the initial costate (or covector) that solves the shooting function. Let us now plot the extremal trajectory in the phase space, along with the shooting function and its solution.
 
-```@raw html
-<details><summary>Code of the plot function in the phase space.</summary>
-```
+::: details Code of the plot function in the phase space.
 
 ```@example main-iss
 using Plots.PlotMeasures 
@@ -349,10 +347,7 @@ end
 nothing # hide
 ```
 
-```@raw html
-</details>
-</br>
-```
+:::
 
 ```@example main-iss
 plot(S, p0_sol; size=(800, 450))
