@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [NLP and DOCP manipulations](@id tutorial-nlp)
 
 We describe here low-level operations related to the discretized optimal control problem. The standard way to solve an OCP is to call `solve(ocp)`, available in three modes of increasing abstraction:
@@ -67,11 +71,12 @@ The `docp` is a `DiscretizedModel` that contains information about the discretiz
 
 ### Step 3: Build the NLP model
 
-Next, we create a modeler strategy and build the NLP model from the discretized problem.
+Next, we create a modeler strategy and build the model from the discretized problem. `build_model` returns a `BuiltModel` bundle that keeps the build-time cache together with the NLP model, which we retrieve with `nlp_model`.
 
 ```@example main-nlp
 modeler = OptimalControl.ADNLP(backend=:optimized)
-nlp = nlp_model(docp, init, modeler)
+built = build_model(docp, init, modeler)
+nlp = nlp_model(built)
 nothing # hide
 ```
 
@@ -117,7 +122,7 @@ Note that MadNLP can also be used via the OptimalControl wrapper `OptimalControl
 Finally, we build the optimal control solution from the NLP solution and plot it. Note that the multipliers from the NLP solver are used to compute the costate.
 
 ```@example main-nlp
-sol = ocp_solution(docp, nlp_sol, modeler)
+sol = ocp_solution(built, nlp_sol, modeler)
 plot(sol)
 ```
 
