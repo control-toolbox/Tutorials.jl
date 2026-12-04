@@ -1,3 +1,7 @@
+```@meta
+Draft = false
+```
+
 # [Direct and indirect methods for the Goddard problem](@id tutorial-goddard)
 
 ## Introduction
@@ -184,14 +188,16 @@ H001 = @Lie {H0, H01}
 H101 = @Lie {H1, H01}
 us(x, p) = -H001(x, p) / H101(x, p)     # singular control
 
-ub(x) = -(F0⋅g)(x) / (F1⋅g)(x)          # boundary control
-μ(x, p) = H01(x, p) / (F1⋅g)(x)         # multiplier associated to the state constraint g
+F0g = ad(F0, g)                         # Lie derivative of g along F0
+F1g = ad(F1, g)                         # Lie derivative of g along F1
+ub(x) = -F0g(x) / F1g(x)                # boundary control
+μ(x, p) = H01(x, p) / F1g(x)            # multiplier associated to the state constraint g
 
 # Flows
 f0 = Flow(goddard, (x, p, tf) -> u0)
 f1 = Flow(goddard, (x, p, tf) -> u1)
 fs = Flow(goddard, (x, p, tf) -> us(x, p))
-fb = Flow(goddard, (x, p, tf) -> ub(x), (x, u, tf) -> g(x), (x, p, tf) -> μ(x, p))
+fb = Flow(goddard, (x, p, tf) -> ub(x); multipliers=((x, u, tf) -> g(x)) => ((x, p, tf) -> μ(x, p)))
 nothing # hide
 ```
 
@@ -204,10 +210,10 @@ x0 = [r0, v0, m0] # initial state
 
 function shoot!(s, p0, t1, t2, t3, tf)
 
-    x1, p1 = f1(t0, x0, p0, t1)
-    x2, p2 = fs(t1, x1, p1, t2)
-    x3, p3 = fb(t2, x2, p2, t3)
-    xf, pf = f0(t3, x3, p3, tf)
+    x1, p1 = f1(t0, x0, p0, t1; variable=tf)
+    x2, p2 = fs(t1, x1, p1, t2; variable=tf)
+    x3, p3 = fb(t2, x2, p2, t3; variable=tf)
+    xf, pf = f0(t3, x3, p3, tf; variable=tf)
 
     s[1] = xf[3] - mf           # final mass constraint
     s[2:3] = pf[1:2] - [1, 0]   # transversality conditions: r(tf) and v(tf) are free
@@ -401,7 +407,7 @@ We plot the solution of the indirect solution (in red) over the solution of the 
 
 ```@example main-goddard
 f = f1 * (t1, fs) * (t2, fb) * (t3, f0) # concatenation of the flows
-indirect_sol = f((t0, tf), x0, p0)      # compute the solution: state, costate, control...
+indirect_sol = f((t0, tf), x0, p0; variable=tf) # compute the solution: state, costate, control...
 
 plot!(plt, indirect_sol; label="indirect", color=2)
 ```
