@@ -213,9 +213,9 @@ We now plot the solutions for the selected `Tmax` values, using normalized time 
 ```@example main-cont
 plt_sol = plot()
 for (i, idx) in enumerate(indices)
-    plot!(plt_sol, sols[idx]; label="Tmax=$(round(data.Tmax[idx], digits=2))", time=:normalize, color=i)
+    plot!(plt_sol, sols[idx], :state, :costate, :control; label="Tmax=$(round(data.Tmax[idx], digits=2))", time=:normalize, color=i)
 end
-plt_sol = plot(plt_sol; size=(800, 1600), leftmargin=5mm)
+plt_sol = plot(plt_sol; size=(800, 900), leftmargin=5mm)
 Main.gallery_thumbnail(plt_sol, "continuation") # hide
 plt_sol # hide
 ```

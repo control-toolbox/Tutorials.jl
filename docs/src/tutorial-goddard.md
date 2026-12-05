@@ -47,6 +47,7 @@ using OrdinaryDiffEq  # to get the Flow function from OptimalControl
 using MINPACK         # NLE solver: use to solve the shooting equation
 using NonlinearSolve  # another NLE solver
 using Plots           # to plot the solution
+using Printf          # to print formatted values
 ```
 
 ## Optimal control problem
@@ -72,7 +73,7 @@ goddard = @def begin # definition of the optimal control problem
     m(tf) == mf,         (1)
     0 ≤ u(t) ≤ 1
     r(t) ≥ r0
-    0 ≤ v(t) ≤ vmax
+    0 ≤ v(t) ≤ vmax,     v_con
 
     ẋ(t) == F0(x(t)) + u(t) * F1(x(t))
 
@@ -108,10 +109,12 @@ direct_sol = solve(goddard; grid_size=250)
 nothing # hide
 ```
 
-and plot the solution
+and plot the solution: the state, the costate and the control. A plot of a solution also
+draws the boxes of the problem and their duals, which makes the figure long; the groups
+are chosen as described in [Choosing what to draw](@extref OptimalControl results-plot-select).
 
 ```@example main-goddard
-plt = plot(direct_sol, label="direct", size=(800, 800))
+plt = plot(direct_sol, :state, :costate, :control; label="direct", size=(800, 900))
 ```
 
 ## [Structure of the solution](@id tutorial-goddard-structure)
@@ -203,9 +206,28 @@ ub(x) = -F0g(x) / F1g(x)                # boundary control
 f0 = Flow(goddard, (x, p, tf) -> u0)
 f1 = Flow(goddard, (x, p, tf) -> u1)
 fs = Flow(goddard, (x, p, tf) -> us(x, p))
-fb = Flow(goddard, (x, p, tf) -> ub(x); multipliers=((x, u, tf) -> g(x)) => ((x, p, tf) -> μ(x, p)))
+fb = Flow(goddard, (x, p, tf) -> ub(x); multipliers=:v_con => ((x, p, tf) -> μ(x, p)))
 nothing # hide
 ```
+
+On the boundary arc the flow needs the constraint and its multiplier, as a pair. The
+constraint is given here by its label, `v_con`, declared in the problem: the flow reads its
+bound and its side there, and the solution of the flow then carries the multiplier, which
+can be compared with the dual of the direct method. This is the same as giving the
+constraint as a function, which has no label and so loses the multiplier in the solution:
+
+```julia
+fb = Flow(goddard, (x, p, tf) -> ub(x);
+          multipliers=((x, u, tf) -> g(x)) => ((x, p, tf) -> μ(x, p)))
+```
+
+The constraint $0 \le v \le v_{\max}$ has two bounds, so its multiplier is signed: positive
+where the upper bound is active, which is the case on the boundary arc, negative where the
+lower one is. The multiplier $\mu$ above is the positive one. See
+[The sign of the multipliers](@extref OptimalControl modelling-hamiltonians-sign) and
+[Constrained arcs](@extref OptimalControl flows-constrained-arcs); the
+[State constraint](@extref OptimalControl examples-state-constraint) examples treat a
+constraint of order one and one of order two.
 
 ## Shooting function
 
@@ -238,15 +260,57 @@ nothing # hide
 To solve the problem by an indirect shooting method, we then need a good initial guess, that is a good approximation of the initial costate, the three switching times and the final time.
 
 ```@example main-goddard
-η = 1e-3
-t13 = t[ abs.(φ.(t)) .≤ η ]
-t23 = t[ 0 .≤ (g ∘ x).(t) .≤ η ]
+η = 1e-3                                        # threshold, relative to the size of each quantity
 p0 = p(t0)
-t1 = min(t13...)
-t2 = min(t23...)
-t3 = max(t23...)
+t1 = minimum(t[ abs.(φ.(t)) .≤ η * maximum(abs, φ.(t)) ])   # H₁ = 0: entry on the singular arc
 tf = t[end]
+nothing # hide
+```
 
+The two other times, the entry on the boundary arc and the exit from it, can be read in two
+ways. The dual of the speed constraint, `dual(direct_sol, goddard, :v_con)`, is positive
+exactly where the upper bound is active: the boundary arc is where it is not negligible.
+The constraint itself, $g(x(t)) = v_{\max} - v(t)$, is zero on the arc, and the arc is where
+it is below a small fraction of $v_{\max}$. The dual is the better choice in principle: it
+is the quantity of the optimality conditions, and it does not depend on a threshold on a
+quantity that is zero to the precision of the direct solver. Both are given here.
+
+:::tabs key:goddard-guess
+
+== From the dual
+
+```@example main-goddard
+y = dual(direct_sol, goddard, :v_con)      # the dual of the speed constraint, signed
+yt = y.(t)
+t23_dual = t[ yt .≥ η * maximum(yt) ]      # upper bound active
+nothing # hide
+```
+
+== From the constraint
+
+```@example main-goddard
+gt = (g ∘ x).(t)
+t23_constraint = t[ 0 .≤ gt .≤ η * vmax ]  # g ≈ 0
+nothing # hide
+```
+
+:::
+
+```@example main-goddard
+@printf("%-24s t2 = %.4f   t3 = %.4f\n", "from the dual", extrema(t23_dual)...)
+@printf("%-24s t2 = %.4f   t3 = %.4f\n", "from the constraint", extrema(t23_constraint)...)
+t2 = minimum(t23_dual)
+t3 = maximum(t23_dual)
+@assert isapprox(t2, minimum(t23_constraint); atol=5e-3) && isapprox(t3, maximum(t23_constraint); atol=5e-3) # hide
+nothing # hide
+```
+
+Both agree to the grid step. The threshold is relative, to $v_{\max}$ for the constraint and
+to the largest value for the dual and for the switching function, so that the same $\eta$ is
+meaningful whatever the scale of the problem; a threshold on the constraint that is too
+small, in absolute terms, leaves no grid point at all. The guess below uses the dual.
+
+```@example main-goddard
 println("p0 = ", p0)
 println("t1 = ", t1)
 println("t2 = ", t2)
@@ -397,7 +461,7 @@ We plot the solution of the indirect solution (in red) over the solution of the 
 f = f1 * (t1, fs) * (t2, fb) * (t3, f0) # concatenation of the flows
 indirect_sol = f((t0, tf), x0, p0; variable=tf) # compute the solution: state, costate, control...
 
-plot!(plt, indirect_sol; label="indirect", color=2)
+plot!(plt, indirect_sol, :state, :costate, :control; label="indirect", color=2, size=(800, 900))
 Main.gallery_thumbnail(plt, "goddard") # hide
 plt # hide
 ```
@@ -405,7 +469,6 @@ plt # hide
 ::: details Numerical comparison between direct and indirect solutions (click to unfold and get the code)
 
 ```@example main-goddard
-using Printf
 
 function L2_norm(T, X)
     # T and X are supposed to be one dimensional
