@@ -100,6 +100,9 @@ function scene(data) {
       ship(ctx, p.x, p.y, p.th, C.palette[0]);
       // legend
       ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = C.bg; ctx.globalAlpha = 0.9;
+      ctx.fillRect(pad + 2, pad + 2, 130, 78); ctx.fillRect(W - pad - 128, pad + 2, 124, 22);
+      ctx.globalAlpha = 1;
       const items = [[C.palette[0], 'real trajectory'], [C.palette[3], 'current plan'],
                      [C.palette[1], 'open loop'], [C.palette[2], 'target']];
       items.forEach(([c, txt], i) => {

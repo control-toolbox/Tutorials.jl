@@ -493,7 +493,8 @@ steps = map(data) do d
 end
 pts = [(a, b) for a in range(-1.5, 5.5, 8) for b in range(-0.5, 7.5, 9)]
 w = [current(a, b) for (a, b) in pts]
-t_ol, x_ol, y_ol, _ = realistic_trajectory(tf_open, t0, x0, y0, θ0, u_open, current)
+t_ol, x_ol, y_ol, _ = realistic_trajectory(tf_open, t0, x0, y0, θ0,
+                                          u_open, current)
 τ_ol = range(t0, tf_open, 200)
 Main.animation("ship";  # hide
     alt="A ship steered by model predictive control from the origin to the target " * # hide
