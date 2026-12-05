@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   free-times tutorial; the rockets and the cart-pole use it too.
 - `docs/build-pages.sh`, to build each page alone with the others in draft mode.
 
+### Fixed
+
+- `docs/make.jl` loads the packages of the pages before `makedocs`: a `using` that had to
+  precompile inside a page blocked on Documenter's output capture and hung the build.
+
 ### Changed
 
 - **Discretisation** rewritten: the order of each scheme is measured against a reference
