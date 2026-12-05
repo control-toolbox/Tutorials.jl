@@ -334,3 +334,95 @@ mjx-container svg path {
     padding-left: 8px !important;
   }
 }
+
+/* ── Animations (docs/animations/player.html) ─────────────────────────────── */
+.tuto-anim {
+  margin: 1.5rem auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tuto-anim canvas {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  height: auto;
+}
+.tuto-anim-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 620px;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--vp-c-text-2);
+}
+.tuto-anim-play {
+  min-width: 2.2rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+.tuto-anim-play:hover { border-color: var(--vp-c-brand-1); }
+.tuto-anim-slider { flex: 1; accent-color: var(--vp-c-brand-1); }
+.tuto-anim-time { min-width: 7.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Gallery of the home page (components/TutorialsGallery.vue) ───────────── */
+.tuto-section-title { margin-top: 32px; }
+.vp-doc .tuto-section-blurb { margin: 4px 0 0; color: var(--vp-c-text-2); }
+.tuto-gallery {
+  display: grid;
+  /* as many columns of at least 300px as fit: one on a phone, two or three on a laptop */
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0 8px;
+}
+.vp-doc a.tuto-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.25s;
+}
+.vp-doc a.tuto-card:hover { border-color: var(--vp-c-brand-1); }
+.tuto-card-thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #ffffff; /* the figures are drawn on white */
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.tuto-card-thumb img {
+  position: absolute; /* the box keeps its ratio, whatever the figure's */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  margin: 0;
+}
+.tuto-card-body { padding: 12px 16px 16px; }
+.tuto-card-title { font-weight: 600; line-height: 1.4; }
+.vp-doc .tuto-card-story,
+.vp-doc .tuto-card-learn {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+.tuto-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tuto-facts--page { margin: 12px 0 20px; }
+.tuto-fact {
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+}
