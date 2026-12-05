@@ -185,8 +185,8 @@ println("\ncostate:    p0 = ", p0_sol)
 println("shoot: |S(p0)| = ", abs(S(p0_sol)), "\n")
 ```
 
-For a small system, a plain Newton method is often the fastest. The two, timed with
-BenchmarkTools:
+NonlinearSolve offers several algorithms; its default and a plain Newton method, timed
+with BenchmarkTools:
 
 ```@example main-iss
 tol = (abstol=1e-8, reltol=1e-8)
@@ -196,8 +196,9 @@ println("default algorithm  ", round(1e6 * t_default; digits=1), " μs")
 println("Newton–Raphson     ", round(1e6 * t_newton; digits=1), " μs")
 ```
 
-The shooting function integrates an ODE at each call: the solvers spend most of their
-time there, and the difference comes from the number of calls each one makes.
+They cost about the same here. The shooting function integrates an ODE at each call: the
+solvers spend most of their time there, and what differs between them is the number of
+calls they make.
 
 ### MINPACK.jl
 
@@ -256,7 +257,7 @@ frames = map(iterates) do q
     sol_q = φ((t0, tf), x0, q)
     (p0=q, S=S(q), dS=dS(q), t=collect(tt), x=state(sol_q).(tt))
 end
-pp = range(-0.5, 1.6, 150)
+pp = range(-0.2, 1.6, 150)
 Main.animation("shooting";  # hide
     alt="Newton's method on the shooting function: from p0 = 1.5, each " * # hide
         "trajectory is integrated up to the final time, misses the target, and " * # hide

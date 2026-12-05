@@ -126,17 +126,15 @@ E = Dict(s => [errors(s, N) for N in Ns] for s in schemes)
 nothing # hide
 ```
 
-The observed order is the slope of the error against $N$ in log–log scale, fitted by least
-squares. Errors below $10^{-12}$ are left out of the fit: there the rounding errors and the
-tolerance of the solver take over, and the curve flattens.
+Doubling $N$ divides the error by $2^k$, so $\log_2(e_N / e_{2N})$ estimates the order $k$.
+On coarse grids the estimate is not yet settled, and below about $10^{-13}$ the rounding
+errors and the tolerance of the solver take over and the curve flattens: the observed
+order is taken on the finest pair of grids whose two errors are above that floor.
 
 ```@example disc
-function observed_order(e; floor=1e-12)
-    keep = e .> floor
-    count(keep) < 2 && return NaN
-    X, Y = log.(Ns[keep]), log.(e[keep])
-    X̄, Ȳ = sum(X) / length(X), sum(Y) / length(Y)
-    return -sum((X .- X̄) .* (Y .- Ȳ)) / sum((X .- X̄) .^ 2)
+function observed_order(e; floor=1e-13)
+    i = findlast(j -> e[j] > floor && e[j+1] > floor, 1:length(e)-1)
+    return isnothing(i) ? NaN : log2(e[i] / e[i+1])
 end
 order(s, q) = observed_order([getfield(e, q) for e in E[s]])
 
@@ -158,10 +156,10 @@ nothing                                                               # hide
 ::: details Code of the convergence plot
 
 ```@example disc
-function convergence_plot(q; title="", guides=true)
+function convergence_plot(q; title="", guides=true, legend=false)
     plt = plot(; xscale=:log10, yscale=:log10, xlabel="N (steps)",
-               ylabel="error", title=title, legend=:bottomleft,
-               xticks=(Ns, string.(Ns)), minorgrid=true)
+               ylabel="error", title=title, legend=legend,
+               xticks=(Ns, string.(Ns)), yticks=10.0 .^ (-16:2:0))
     for (i, s) in enumerate(schemes)
         e = [getfield(err, q) for err in E[s]]
         plot!(plt, Ns, e; marker=:circle, color=i, label=string(s))
@@ -186,9 +184,9 @@ nothing # hide
 ```@example disc
 p_cost  = convergence_plot(:cost;  title="cost |J_N − J★|")
 p_state = convergence_plot(:state; title="state, max on the grid",
-                           guides=false)
-plt = plot(p_cost, p_state; layout=(1, 2), size=(900, 420),
-           ylims=(1e-16, 1), margin=4Plots.mm)
+                           guides=false, legend=:outerright)
+plt = plot(p_cost, p_state; layout=grid(1, 2, widths=[0.42, 0.58]),
+           size=(1000, 430), ylims=(1e-16, 1), margin=4Plots.mm)
 Main.gallery_thumbnail(p_cost, "discretisation") # hide
 plt # hide
 ```
@@ -223,8 +221,9 @@ nothing                                                              # hide
 plot(convergence_plot(:control; title="control, max at mid-steps",
                       guides=false),
      convergence_plot(:costate; title="costate, max at mid-steps",
-                      guides=false);
-     layout=(1, 2), size=(900, 420), ylims=(1e-7, 1), margin=4Plots.mm)
+                      guides=false, legend=:outerright);
+     layout=grid(1, 2, widths=[0.42, 0.58]), size=(1000, 430),
+     ylims=(1e-7, 1), yticks=10.0 .^ (-7:0), margin=4Plots.mm)
 ```
 
 Whatever the scheme, the costate converges at order 1 and the control at order 2 at best.
@@ -246,9 +245,10 @@ function nlp_size(scheme, N)
     return nlp_model(docp, init, OptimalControl.ADNLP()).meta.nvar
 end
 
-plt = plot(; xscale=:log10, yscale=:log10, legend=:bottomleft,
+plt = plot(; xscale=:log10, yscale=:log10, legend=:outerright,
            xlabel="unknowns of the NLP", ylabel="error on the cost",
-           title="Work–precision", minorgrid=true, size=(700, 450))
+           title="Work–precision", yticks=10.0 .^ (-16:2:0),
+           size=(800, 450), margin=4Plots.mm)
 for (i, s) in enumerate(schemes)
     n = [nlp_size(s, N) for N in Ns]
     plot!(plt, n, [e.cost for e in E[s]]; marker=:circle, color=i,
@@ -310,16 +310,25 @@ for s in schemes, N in Ng
     N == 100 && (Sg[s] = sol)
 end
 
-println(rpad("scheme", 18), "expected  observed")
+println(rpad("error on r(tf)", 18), join(lpad.("N = " .* string.(Ng), 11)))
 for s in schemes
-    k = -sum(log2.(Eg[s][2:end] ./ Eg[s][1:end-1])) / (length(Ng) - 1)
-    @printf("%-18s %5d   %7.2f\n", s, expected[s], k)
+    @printf("%-18s%s\n", s, join(map(e -> @sprintf("%11.1e", e), Eg[s])))
 end
 ```
 
-The orders collapse: every scheme converges at order 1 or so on the cost. The singular arc
-and the junctions with the boundary arc limit the accuracy, not the scheme. The schemes
-still differ in how their control looks:
+```@example disc
+for s in (:euler, :gauss_legendre_2, :gauss_legendre_3)                # hide
+    @assert log2(Eg[s][2] / Eg[s][3]) < 1.5 "Goddard order, $s"         # hide
+end                                                                    # hide
+nothing                                                                # hide
+```
+
+The orders collapse. Doubling the grid only halves the error of the Gauss–Legendre schemes,
+as for Euler: they converge at order 1, and on these grids they are less accurate than the
+schemes of order 2. The errors of the trapezoidal and midpoint rules are irregular, a mix
+of order 1 and of cancellations, and should not be read as an order. The singular arc and
+the junctions with the boundary arc limit the accuracy, not the scheme. The schemes still
+differ in how their control looks:
 
 ```@example disc
 plt = plot(; layout=(1, 3), size=(950, 320), legend=false, margin=4Plots.mm)
@@ -361,29 +370,32 @@ default.
 On a large grid, the solver can spend a long time before its first iteration: this is the
 computation of the sparsity patterns of the Jacobian of the constraints and of the Hessian
 of the Lagrangian, by automatic differentiation. The option `backend=:manual` of the
-`ADNLP` modeler uses simpler patterns: faster to compute, but less sparse, so each
-iteration of the solver costs more. The preparation of the NLP and the solve are timed
-separately, with the steps of the [NLP tutorial](@ref tutorial-nlp):
+`ADNLP` modeler uses simpler patterns: faster to compute, but less sparse, which can make
+the iterations of the solver more expensive. The preparation of the NLP and the solve are
+timed separately, with the steps of the [NLP tutorial](@ref tutorial-nlp):
 
 ```@example disc
 disc = OptimalControl.Collocation(grid_size=1000, scheme=:gauss_legendre_3)
 docp = OptimalControl.discretize(goddard, disc)
 init_g = build_initial_guess(goddard, nothing)
 ipopt_solver = OptimalControl.Ipopt(print_level=0)
+warm_up = OptimalControl.Ipopt(print_level=0, max_iter=1)
 
 println("backend      nnz(jac)  nnz(hess)  prepare (s)  solve (s)")
 for backend in (:optimized, :manual)
     modeler = OptimalControl.ADNLP(backend=backend)
     nlp_model(docp, init_g, modeler)                  # compile
     prep = @elapsed nlp = nlp_model(docp, init_g, modeler)
-    solve(nlp, ipopt_solver; display=false)           # compile
+    solve(nlp, warm_up; display=false)                # compile
     run = @elapsed stats = solve(nlp, ipopt_solver; display=false)
     @printf("%-10s %10d %10d %12.2f %10.2f\n", backend,
             nlp.meta.nnzj, nlp.meta.nnzh, prep, run)
 end
 ```
 
-The ratio depends on the problem and on the size of the grid: time both on yours.
+The manual patterns have more nonzeros, twice as many in the Jacobian. On this problem they still win
+on both counts; on another one, the cost of the less sparse derivatives can dominate the
+solve. The balance depends on the problem and on the size of the grid: time both on yours.
 
 ## A non-uniform grid
 

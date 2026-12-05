@@ -7,7 +7,7 @@
 // Each iterate: the state is integrated from (x0, p0) up to tf (left), then the miss
 // S(p0) is read off, and the tangent of S at p0 gives the next p0 (right).
 function scene(data) {
-  const W = 760, H = 360, m = 46, gap = 40;
+  const W = 760, H = 360, m = 50, gap = 56;
   const pw = (W - 2 * m - gap) / 2, ph = H - 2 * m;
   const its = data.iterates, n = its.length;
   const xs = its.flatMap((it) => it.x).concat([data.x0, data.xf]);
@@ -19,12 +19,18 @@ function scene(data) {
   const RX = (p) => m + pw + gap + (p - pl) / (ph_ - pl) * pw;
   const RY = (S) => m + ph - (S - Sl) / (Sh - Sl || 1) * ph;
 
-  function axes(ctx, x0, C, xlabel, ylabel) {
+  const fmt = (v) => (Math.abs(v) >= 100 || (Math.abs(v) < 0.01 && v !== 0)) ? v.toExponential(0) : +v.toFixed(2) + '';
+
+  function axes(ctx, x0, C, xlabel, ylabel, xr, yr) {
     ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
     ctx.strokeRect(x0, m, pw, ph);
-    ctx.fillStyle = C.muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.muted; ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(fmt(xr[0]), x0, m + ph + 14);
+    ctx.textAlign = 'right'; ctx.fillText(fmt(xr[1]), x0 + pw, m + ph + 14);
+    ctx.fillText(fmt(yr[0]), x0 - 4, m + ph); ctx.fillText(fmt(yr[1]), x0 - 4, m + 10);
+    ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(xlabel, x0 + pw / 2, H - 12);
-    ctx.save(); ctx.translate(x0 - 30, m + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.save(); ctx.translate(x0 - 34, m + ph / 2); ctx.rotate(-Math.PI / 2);
     ctx.fillText(ylabel, 0, 0); ctx.restore();
   }
 
@@ -44,8 +50,8 @@ function scene(data) {
     label: (s) => 'iterate ' + Math.min(n, Math.floor(s * n) + 1) + ' / ' + n,
     draw(ctx, s, C) {
       const pos = Math.min(s * n, n - 1e-9), j = Math.floor(pos), f = pos - j;
-      axes(ctx, m, C, 't', 'x(t)');
-      axes(ctx, m + pw + gap, C, 'p₀', 'S(p₀)');
+      axes(ctx, m, C, 't', 'x(t)', [data.t0, data.tf], [xlo, xhi]);
+      axes(ctx, m + pw + gap, C, 'p₀', 'S(p₀)', [pl, ph_], [Sl, Sh]);
       // left: target line, past iterates faded, current one drawn progressively
       ctx.strokeStyle = C.palette[2]; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(LX(data.t0), LY(data.xf)); ctx.lineTo(LX(data.tf), LY(data.xf)); ctx.stroke();
