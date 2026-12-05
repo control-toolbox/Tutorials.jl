@@ -458,7 +458,7 @@ f = f1 * (t1, fs) * (t2, fb) * (t3, f0) # concatenation of the flows
 indirect_sol = f((t0, tf), x0, p0; variable=tf) # compute the solution: state, costate, control...
 
 plot!(plt, indirect_sol, :state, :costate, :control; label="indirect", color=2, size=(800, 900))
-Main.gallery_thumbnail(plt, "goddard") # hide
+Main.gallery_thumbnail(plot!(plot(direct_sol, :control; label="direct", size=(480, 300)), indirect_sol, :control; label="indirect", color=2), "goddard") # hide
 plt # hide
 ```
 

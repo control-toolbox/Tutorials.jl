@@ -124,7 +124,7 @@ Finally, we build the optimal control solution from the NLP solution and plot it
 ```@example main-nlp
 sol = ocp_solution(built, nlp_sol, modeler)
 plt = plot(sol)
-Main.gallery_thumbnail(plt, "nlp") # hide
+Main.gallery_thumbnail(plot(sol, :control; size=(480, 300)), "nlp") # hide
 plt # hide
 ```
 

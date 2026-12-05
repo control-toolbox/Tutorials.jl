@@ -273,7 +273,7 @@ p2 = plot(tsol, dq_sol, label=["v" "ω"], title="Velocities")
 p3 = plot(tsol, usol, label="u", title="Control", linetype=:steppost)
 
 plt = plot(p1, p2, p3, layout=(3, 1), size=(800, 700))
-Main.gallery_thumbnail(plt, "symbolics") # hide
+Main.gallery_thumbnail(plot(p3; size=(480, 300)), "symbolics") # hide
 plt # hide
 ```
 
@@ -284,7 +284,7 @@ The plots show the cart position ``x`` and pendulum angle ``\theta``, the corres
 The animation below shows the cart-pole evolving along the optimal periodic trajectory. The cart slides on the horizontal rail while the pendulum swings around the upright equilibrium.
 
 ```@example main
-Main.animation("cartpole";  # hide
+Main.animation("cartpole"; thumbnail="symbolics",  # hide
     alt="A cart-pole along the optimal periodic orbit: the cart slides back and " * # hide
         "forth while the pole swings around the upright position, then both " * # hide
         "return to their initial state.", # hide

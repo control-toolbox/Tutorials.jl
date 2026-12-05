@@ -564,7 +564,7 @@ w = [current(a, b) for (a, b) in pts]
 t_ol, x_ol, y_ol, _ = realistic_trajectory(tf_open, t0, x0, y0, θ0,
                                           u_open, current)
 τ_ol = range(t0, tf_open, 200)
-Main.animation("ship";  # hide
+Main.animation("ship"; thumbnail="mpc",  # hide
     alt="A ship steered by model predictive control from the origin to the target " * # hide
         "in a current that depends on the position: at each replanning point it " * # hide
         "computes a new plan, follows it for one time unit, drifts, and plans " * # hide

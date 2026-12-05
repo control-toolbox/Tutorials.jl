@@ -104,7 +104,7 @@ nothing                                                            # hide
 
 ```@example free-times
 plt_f = plot(sol_f; label="direct", size=(800, 800))
-Main.gallery_thumbnail(plt_f, "free-times") # hide
+Main.gallery_thumbnail(plot(sol_f, :control; label="direct", size=(480, 300)), "free-times") # hide
 plt_f # hide
 ```
 
@@ -201,7 +201,7 @@ function wagon(label, sol)
     return (label=label, t=T, x=[state(sol)(t)[1] for t in T],
             u=control(sol).(T))
 end
-Main.animation("wagons";  # hide
+Main.animation("wagons"; thumbnail="free-times",  # hide
     alt="Three wagons on parallel rails, on a common clock from t = -2 to t = 10. " * # hide
         "Each one accelerates then brakes over 2 time units: the free initial time " * # hide
         "one on [-2, 0], the free final time one on [0, 2], the one with both " * # hide

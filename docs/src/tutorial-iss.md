@@ -258,7 +258,7 @@ frames = map(iterates) do q
     (p0=q, S=S(q), dS=dS(q), t=collect(tt), x=state(sol_q).(tt), p=costate(sol_q).(tt))
 end
 pp = range(-0.2, 1.6, 150)
-Main.animation("shooting";  # hide
+Main.animation("shooting"; thumbnail="iss",  # hide
     alt="Newton's method on the shooting function: from p0 = 1.5, each " * # hide
         "extremal is integrated up to the final time, shown as the state against " * # hide
         "time and in the phase space (x, p), misses the target, and the tangent of " * # hide

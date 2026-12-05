@@ -131,6 +131,7 @@ riccati_path(tf) = riccati_flow((tf, 0.0), zeros(2, 2))         # S(t) on [0, tf
 nothing # hide
 ```
 
+```@example lqr
 for (tf, sol) in zip(tfs, solutions)
     S0 = riccati(tf)
     J★ = x0' * S0 * x0 / 2
@@ -191,7 +192,7 @@ plt = plot(plot(p[1]; legend=false, xlabel="s", ylabel="x₁"),
            plot(p[2]; legend=true, xlabel="s", ylabel="x₂"),
            plot(p[3]; legend=false, xlabel="s", ylabel="u");
            layout=(1, 3), size=(900, 300), margin=4Plots.mm)
-Main.gallery_thumbnail(plt, "lqr") # hide
+Main.gallery_thumbnail(plot(plt[1]; legend=:topright, size=(480, 300)), "lqr") # hide
 plt # hide
 ```
 

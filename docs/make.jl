@@ -120,7 +120,7 @@ _js(x::Union{AbstractVector,Tuple}) = "[" * join((_js(v) for v in x), ",") * "]"
 _js(x::Union{NamedTuple,AbstractDict}) = "{" * join(("$(repr(string(k))):$(_js(v))" for (k, v) in pairs(x)), ",") * "}"
 
 const _ANIMATION_COUNT = Ref(0)
-function animation(scene::AbstractString; alt::AbstractString, data...)
+function animation(scene::AbstractString; alt::AbstractString, thumbnail=nothing, data...)
     id = "tuto-anim-$(scene)-$(_ANIMATION_COUNT[] += 1)"
     html = read(joinpath(ANIMATIONS, "player.html"), String)
     html = replace(
@@ -130,7 +130,35 @@ function animation(scene::AbstractString; alt::AbstractString, data...)
         "@@scene@@" => read(joinpath(ANIMATIONS, scene * ".js"), String),
         "@@data@@" => _js(NamedTuple(data)),
     )
+    isnothing(thumbnail) || gallery_animation(html, thumbnail)
     return RawHTML(html)
+end
+
+# The card of a tutorial with an animation plays it, in an <iframe>: the player alone, in a
+# page of its own, `/gallery/<id>.html`, without its controls and filling the card. The
+# card falls back on the figure `/gallery/<id>.svg` when the page is missing (a draft build).
+function gallery_animation(player::AbstractString, id::AbstractString)
+    dir = mkpath(joinpath(GALLERY_STAGING, "gallery"))
+    write(joinpath(dir, id * ".html"), """
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+          html, body { margin: 0; height: 100%; overflow: hidden; background: #ffffff; }
+          .tuto-anim { margin: 0; height: 100%; }
+          .tuto-anim canvas { display: block; width: 100% !important; height: 100% !important;
+                              max-width: none !important; object-fit: contain; }
+          .tuto-anim-controls { display: none; }
+        </style>
+        </head>
+        <body>
+        $(player)
+        </body>
+        </html>
+        """)
+    return nothing
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════

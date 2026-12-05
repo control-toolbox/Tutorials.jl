@@ -212,7 +212,12 @@ for (i, idx) in enumerate(indices)
     plot!(plt_sol, sols[idx], :state, :costate, :control; label="Tmax=$(round(data.Tmax[idx], digits=2))", time=:normalize, color=i)
 end
 plt_sol = plot(plt_sol; size=(800, 900), leftmargin=5mm)
-Main.gallery_thumbnail(plt_sol, "continuation") # hide
+thumb = plot(; xlabel="normalised time", ylabel="u", size=(480, 300)) # hide
+for (i, idx) in enumerate(indices) # hide
+    plot!(thumb, sols[idx], :control; time=:normalize, color=i, # hide
+          label="Tmax = $(round(data.Tmax[idx], digits=1))") # hide
+end # hide
+Main.gallery_thumbnail(thumb, "continuation") # hide
 plt_sol # hide
 ```
 
@@ -229,7 +234,7 @@ function rocket(sol, label)
     return (label=label, t=T, r=getindex.(X, 1), v=getindex.(X, 2),
             m=getindex.(X, 3), u=control(sol).(T))
 end
-Main.animation("rockets";  # hide
+Main.animation("rockets"; thumbnail="continuation",  # hide
     alt="Three Goddard rockets launched together, for a maximal thrust of 3, 2 " * # hide
         "and 1: the less thrust, the longer the burn and the lower the final altitude.", # hide
     r0=r0, m0=m0, mf=mf, # hide
