@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ffffff; }
+  .tuto-anim { margin: 0; height: 100%; }
+  .tuto-anim canvas { display: block; width: 100% !important; height: 100% !important;
+                      max-width: none !important; object-fit: contain; }
+  .tuto-anim-controls { display: none; }
+</style>
+</head>
+<body>
+<figure class="tuto-anim" id="tuto-anim-cartpole-5">
+  <canvas role="img" aria-label="A cart-pole along the optimal periodic orbit: the cart slides back and forth while the pole swings around the upright position, then both return to their initial state.">A cart-pole along the optimal periodic orbit: the cart slides back and forth while the pole swings around the upright position, then both return to their initial state.</canvas>
+  <figcaption class="tuto-anim-controls">
+    <button type="button" class="tuto-anim-play" aria-label="Play or pause the animation">❚❚</button>
+    <input type="range" class="tuto-anim-slider" min="0" max="1000" value="0"
+           aria-label="Position in the animation" />
+    <span class="tuto-anim-time"></span>
+  </figcaption>
+</figure>
+<script>
+(function () {
+  // The player of every animation of the site. The scene below is inserted by
+  // `animation` (docs/make.jl) from docs/animations/<scene>.js: it defines
+  // `scene(data)`, which returns { width, height, duration, label(s), draw(ctx, s, C) },
+  // where s ∈ [0, 1] is the position in the animation and C the colours of the theme.
+  const root = document.getElementById('tuto-anim-cartpole-5');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+
+  const data = {"t":[0.0,0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0,1.02,1.04,1.06,1.08,1.1,1.12,1.14,1.16,1.18,1.2,1.22,1.24,1.26,1.28,1.3,1.32,1.34,1.36,1.38,1.4,1.42,1.44,1.46,1.48,1.5,1.52,1.54,1.56,1.58,1.6,1.62,1.64,1.66,1.68,1.7,1.72,1.74,1.76,1.78,1.8,1.82,1.84,1.86,1.88,1.9,1.92,1.94,1.96,1.98,2.0],"x":[0.0,0.00267709,0.0103461,0.02230803,0.03791343,0.05655951,0.07768716,0.1007782,0.125353,0.1509679,0.1772138,0.203714,0.2301233,0.2561259,0.281435,0.3057914,0.3289624,0.3507407,0.3709437,0.3894123,0.4060097,0.4206209,0.433151,0.4435246,0.4516846,0.457591,0.4612201,0.4625636,0.461627,0.4584294,0.4530019,0.4453871,0.4356381,0.4238179,0.409998,0.3942586,0.376687,0.3573774,0.3364303,0.3139517,0.2900527,0.2648488,0.2384598,0.2110087,0.1826217,0.1534277,0.123558,0.09314537,0.06232437,0.03123049,-4.4934350000000003e-17,-0.03123049,-0.06232437,-0.09314537,-0.123558,-0.1534277,-0.1826217,-0.2110087,-0.2384598,-0.2648488,-0.2900527,-0.3139517,-0.3364303,-0.3573774,-0.376687,-0.3942586,-0.409998,-0.4238179,-0.4356381,-0.4453871,-0.4530019,-0.4584294,-0.461627,-0.4625636,-0.4612201,-0.457591,-0.4516846,-0.4435246,-0.433151,-0.4206209,-0.4060097,-0.3894123,-0.3709437,-0.3507407,-0.3289624,-0.3057914,-0.281435,-0.2561259,-0.2301233,-0.203714,-0.1772138,-0.1509679,-0.125353,-0.1007782,-0.07768716,-0.05655951,-0.03791343,-0.02230803,-0.0103461,-0.00267709,0.0],"theta":[1.9484799999999998e-31,0.002662762,0.002833571,0.000862437,-0.002929633,-0.008248526,-0.01482496,-0.02241257,-0.03078619,-0.03974034,-0.04908787,-0.05865883,-0.06829944,-0.07787111,-0.08724965,-0.09632448,-0.1049979,-0.1131841,-0.1208092,-0.1278094,-0.1341315,-0.1397314,-0.1445738,-0.1486314,-0.1518845,-0.1543203,-0.1559321,-0.1567191,-0.156686,-0.1558419,-0.1542004,-0.1517792,-0.1485995,-0.1446856,-0.140065,-0.1347674,-0.1288254,-0.1222734,-0.1151477,-0.1074865,-0.0993295,-0.09071762,-0.08169312,-0.07229929,-0.06258034,-0.05258127,-0.04234777,-0.03192607,-0.02136285,-0.01070508,-2.4516200000000002e-17,0.01070508,0.02136285,0.03192607,0.04234777,0.05258127,0.06258034,0.07229929,0.08169312,0.09071762,0.0993295,0.1074865,0.1151477,0.1222734,0.1288254,0.1347674,0.140065,0.1446856,0.1485995,0.1517792,0.1542004,0.1558419,0.156686,0.1567191,0.1559321,0.1543203,0.1518845,0.1486314,0.1445738,0.1397314,0.1341315,0.1278094,0.1208092,0.1131841,0.1049979,0.09632448,0.08724965,0.07787111,0.06829944,0.05865883,0.04908787,0.03974034,0.03078619,0.02241257,0.01482496,0.008248526,0.002929633,-0.000862437,-0.002833571,-0.002662762,-4.794729e-30],"u":[66.94028,57.89789,49.47012,41.62481,34.3282,27.54747,21.25215,15.41482,10.01126,5.020268,0.4233252,-3.795835,-7.651707,-11.15746,-14.32536,-17.1671,-19.6941,-21.91769,-23.84932,-25.50058,-26.8833,-28.00953,-28.8915,-29.54161,-29.97232,-30.19611,-30.22538,-30.0724,-29.74924,-29.26767,-28.63917,-27.8748,-26.98526,-25.98078,-24.87114,-23.66566,-22.37317,-21.00207,-19.56026,-18.05522,-16.49399,-14.88323,-13.22921,-11.53785,-9.814791,-8.065375,-6.294721,-4.507751,-2.709237,-0.9038413,0.9038413,2.709237,4.507751,6.294721,8.065375,9.814791,11.53785,13.22921,14.88323,16.49399,18.05522,19.56026,21.00207,22.37317,23.66566,24.87114,25.98078,26.98526,27.8748,28.63917,29.26767,29.74924,30.0724,30.22538,30.19611,29.97232,29.54161,28.8915,28.00953,26.8833,25.50058,23.84932,21.91769,19.6941,17.1671,14.32536,11.15746,7.651707,3.795835,-0.4233252,-5.020268,-10.01126,-15.41482,-21.25215,-27.54747,-34.3282,-41.62481,-49.47012,-57.89789,-66.94028,-66.94028],"l":2.0,"periodic":true};
+
+  // A cart-pole along a trajectory, with the control force drawn as an arrow.
+// data = { t: [], x: [], theta: [], u: [], l, periodic }
+// theta = 0 is the upright position. A periodic orbit is looped without a pause.
+function scene(data) {
+  const W = 760, H = 300;
+  const T = data.t[data.t.length - 1];
+  const xMin = Math.min(...data.x), xMax = Math.max(...data.x);
+  const uMax = Math.max(...data.u.map(Math.abs)) || 1;
+  // the cart and the pole fit in the canvas, whatever the amplitude of the motion
+  const scale = Math.min(60, (W - 160) / Math.max(xMax - xMin + 2 * data.l, 1e-9), (H - 90) / (1.15 * data.l));
+  const xMid = 0.5 * (xMin + xMax);
+  const cy = H - 70;
+
+  function at(t, ys) {
+    const ts = data.t;
+    let i = 0;
+    while (i < ts.length - 1 && ts[i + 1] < t) i++;
+    if (i >= ts.length - 1) return ys[ys.length - 1];
+    const a = (t - ts[i]) / (ts[i + 1] - ts[i] || 1);
+    return ys[i] + a * (ys[i + 1] - ys[i]);
+  }
+
+  return {
+    width: W, height: H, duration: Math.max(T, 2), hold: data.periodic ? 0 : 1.5,
+    label: (s) => 't = ' + (s * T).toFixed(2) + ' / ' + T.toFixed(2),
+    draw(ctx, s, C) {
+      const t = s * T;
+      const x = at(t, data.x), th = at(t, data.theta), u = at(t, data.u);
+      const cx = W / 2 + (x - xMid) * scale;
+      // rail, and the upright direction as a faint reference
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(20, cy + 17); ctx.lineTo(W - 20, cy + 17); ctx.stroke();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.grid;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - data.l * scale); ctx.stroke();
+      ctx.setLineDash([]);
+      // cart
+      ctx.fillStyle = C.palette[0];
+      ctx.fillRect(cx - 30, cy - 15, 60, 30);
+      // pole and bob
+      const px = cx + data.l * scale * Math.sin(th), py = cy - data.l * scale * Math.cos(th);
+      ctx.strokeStyle = C.fg; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = C.palette[1];
+      ctx.beginPath(); ctx.arc(px, py, 9, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = C.fg;
+      ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2 * Math.PI); ctx.fill();
+      // control force
+      const len = 70 * u / uMax;
+      if (Math.abs(len) > 3) {
+        const ay = cy + 36, sgn = Math.sign(len);
+        ctx.strokeStyle = C.palette[2]; ctx.fillStyle = C.palette[2]; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx, ay); ctx.lineTo(cx + len, ay); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + len + 6 * sgn, ay); ctx.lineTo(cx + len - 6 * sgn, ay - 7);
+        ctx.lineTo(cx + len - 6 * sgn, ay + 7); ctx.fill();
+      }
+      ctx.fillStyle = C.muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('u = ' + u.toFixed(2), 20, 24);
+      ctx.fillText('θ = ' + th.toFixed(3), 20, 42);
+    },
+  };
+}
+
+
+  const S = scene(data);
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const button = root.querySelector('.tuto-anim-play');
+  const slider = root.querySelector('.tuto-anim-slider');
+  const timeLabel = root.querySelector('.tuto-anim-time');
+
+  // Drawing is done in a width x height space; the pixel grid follows the screen.
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = Math.round(S.width * dpr);
+  canvas.height = Math.round(S.height * dpr);
+  canvas.style.width = '100%';
+  canvas.style.maxWidth = S.width + 'px';
+  canvas.style.aspectRatio = S.width + ' / ' + S.height;
+
+  function colours() {
+    // VitePress sets the class `dark` on <html>: the system preference alone does not decide.
+    const dark = document.documentElement.classList.contains('dark');
+    return dark ? {
+      dark: true, bg: '#1b1b1f', fg: '#dfdfd6', muted: '#98989f', grid: '#3c3f44',
+      accent: '#a8b1ff', palette: ['#6ea8fe', '#ff8b6b', '#6fd08c', '#d79cff', '#f5c451'],
+    } : {
+      dark: false, bg: '#ffffff', fg: '#3c3c43', muted: '#67676c', grid: '#e2e2e3',
+      accent: '#3451b2', palette: ['#1f6feb', '#d1495b', '#2e9e5b', '#8957e5', '#c48a00'],
+    };
+  }
+
+  let s = 0;                 // position in [0, 1]
+  let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible = true;
+  let last = null;
+  const hold = S.hold === undefined ? 1.5 : S.hold;   // pause at the end, in seconds
+
+  function render() {
+    const C = colours();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, S.width, S.height);
+    S.draw(ctx, Math.min(s, 1), C);
+    slider.value = Math.round(1000 * Math.min(s, 1));
+    timeLabel.textContent = S.label ? S.label(Math.min(s, 1)) : '';
+    button.textContent = playing ? '❚❚' : '▶';
+  }
+
+  function frame(now) {
+    if (!root.isConnected) return;           // the page was left: stop the loop
+    if (playing && visible && last !== null) {
+      s += (now - last) / 1000 / S.duration;
+      if (s > 1 + hold / S.duration) s = 0;
+    }
+    last = now;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  button.addEventListener('click', () => {
+    playing = !playing;
+    if (playing && s >= 1) s = 0;
+    render();
+  });
+  slider.addEventListener('input', () => {
+    playing = false;
+    s = slider.value / 1000;
+    render();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; })
+      .observe(canvas);
+  }
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
