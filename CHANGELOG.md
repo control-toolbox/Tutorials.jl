@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   solution computed by shooting (cost, state, control, costate), the cost of a digit in
   unknowns of the NLP, and the collapse of the orders on the Goddard problem; the costate offset is
   linked to its upstream issues (CTDirect.jl#640, #659, CTModels.jl#518).
-- **Free times**: the three pages are merged into one, `tutorial-free-times.md`, with a tab
+- **Free times**: the three pages are merged into one, `tutorial-free-times.md`, with a section
   per case, checked against the exact solution; the old URLs redirect to its sections.
 - **LQR**: checked against the Riccati equation; the matrix form no longer needs
   `backend=:default`.
