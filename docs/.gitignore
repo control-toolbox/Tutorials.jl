@@ -7,3 +7,6 @@ build-preview*/
 
 # page times written by CTBase.DevTools.track_documentation_build (docs/make.jl)
 .page-times.tsv
+
+# per-page builds of docs/build-pages.sh
+build-pages/

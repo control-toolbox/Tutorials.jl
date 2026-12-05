@@ -59,8 +59,9 @@ trigger labels are described in
   from the repository root, `LOAD_PATH` appended with `push!` in `make.jl` (`SITE18`).
 - **Plots are rendered as SVG** — `Base.showable(::MIME"image/png", ::Plots.Plot) = false`
   in `make.jl` (`SITE12`).
-- **Draft mode** — `draft = true` in `make.jl` keeps `@example` blocks from running on a
-  local build; a page opts out of draft with a `Draft = false` `@meta` block.
+- **Draft mode** — every page runs its code by default (`draft = false` in `make.jl`);
+  `DOCS_DRAFT=true` builds in draft mode, so the `@example` blocks do not run. A page can
+  be put in draft with a `Draft = true` `@meta` block (`docs/build-pages.sh` does it).
 - **Plan before code** — a local agent proposes a plan
   ([`plan-template.md`](.ct-conventions/plan-template.md)) and waits for confirmation
   before working on code. The process for remote agents is still to be defined.

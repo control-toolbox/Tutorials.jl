@@ -17,7 +17,7 @@
 # the page when it prints "preview updated".
 #
 # This is a local tool: it does not change `make.jl`, and the build runs with whatever
-# `draft` setting and `@meta Draft` markers the sources have. `docs/build-preview*/` is
+# `DOCS_DRAFT` setting of the environment (every page runs its code by default). `docs/build-preview*/` is
 # git-ignored.
 
 set -euo pipefail
@@ -27,6 +27,8 @@ REPO_DIR="$(dirname "$DOCS_DIR")"
 PREVIEW="$DOCS_DIR/build-preview"
 SITE="$DOCS_DIR/build/1" # where DocumenterVitepress puts the built site
 
+source "$DOCS_DIR/local-setup.sh"
+
 usage() {
     sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
@@ -35,6 +37,7 @@ usage() {
 build() {
     local log="${1:-/dev/stdout}"
     cd "$REPO_DIR"
+    local_minpack
     if ! julia --project=docs docs/make.jl >"$log" 2>&1; then
         echo "build failed, preview kept (see $log)" >&2
         exit 1

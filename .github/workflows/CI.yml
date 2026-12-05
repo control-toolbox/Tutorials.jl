@@ -1,13 +1,19 @@
 name: CI
 run-name: "CI ${{ inputs.target }}${{ inputs.pr && format(' #{0}', inputs.pr) || '' }}"
 
-# On a pull request, a label starts its own run through Labels.yml
-# (CTActions docs/workflows/label-dispatch.md).
+# The check of the site: the documentation built with every page in draft mode
+# (`docs/build-pages.sh --check`). No tutorial code runs, so it takes minutes, not the hour
+# of the full build; it catches what breaks the site without running it: a broken `@ref`
+# or `@extref`, a malformed Markdown or Documenter block, a VitePress build error. The
+# repository has no package code to test.
+#
+# On a pull request, the label `run ci github-runner` starts it through Labels.yml
+# (CTActions docs/workflows/label-dispatch.md); `pr` and `target` are the inputs the
+# dispatch passes.
 
 on:
   push:
     branches: [main]
-    tags: '*'
   workflow_dispatch:
     inputs:
       pr:
@@ -15,15 +21,68 @@ on:
         required: false
         default: ''
       target:
-        description: 'github, occidata or kkt'
+        description: 'github (the only runner this check uses)'
         required: false
         default: ''
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.inputs.pr || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.pr != '' }}
+
 jobs:
-  test-cpu-github:
-    if: github.event_name == 'push' || inputs.target == 'github'
-    uses: control-toolbox/CTActions/.github/workflows/ci.yml@main
+  status-start:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.pr != '' }}
+    permissions:
+      statuses: write
+    uses: control-toolbox/CTActions/.github/workflows/pr-status.yml@main
     with:
-      runs_on: '["ubuntu-latest"]'
-      runner_type: 'github'
-      versions: '["1.12"]'
+      context: CI
+      phase: start
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
+      - name: Setup Julia
+        id: julia
+        uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.12'
+      - name: Add ct-registry
+        uses: control-toolbox/CTActions/.github/actions/add-ct-registry@main
+        with:
+          key: ${{ secrets.SSH_KEY }}
+      - name: Cache Julia artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.julia/artifacts
+          key: ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-artifacts-${{ hashFiles('**/Project.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-artifacts-
+      - name: Cache Julia compiled code
+        uses: actions/cache@v4
+        with:
+          path: ~/.julia/compiled
+          key: ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-compiled-${{ hashFiles('**/Project.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-compiled-
+      - name: Install the documentation environment
+        run: julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+      - name: Build the site with every page in draft mode
+        env:
+          GKSwstype: 100
+        run: docs/build-pages.sh --check
+
+  status-end:
+    needs: [check]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.event.inputs.pr != '' }}
+    permissions:
+      statuses: write
+    uses: control-toolbox/CTActions/.github/workflows/pr-status.yml@main
+    with:
+      context: CI
+      phase: end
+      results: ${{ toJSON(needs.*.result) }}
