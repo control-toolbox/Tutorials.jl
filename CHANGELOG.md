@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dark themes, paused off screen and under reduced motion. New animations: the closed
   loop of the MPC tutorial, Newton's method on the shooting function, the wagons of the
   free-times tutorial; the rockets and the cart-pole use it too.
-- `docs/build-pages.sh`, to build each page alone with the others in draft mode.
+- `docs/build-pages.sh`, to build each page alone with the others in draft mode, and
+  `--check`, the whole site in draft mode with broken references as errors.
 
 ### Changed
 
@@ -35,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   beta), with the v3 page ids; the v2 ids no longer resolved against the code the pages
   run.
 - `.markdownlint.json` follows ct-conventions `GEN2`.
+- **CI** is now the draft check of the site (`docs/build-pages.sh --check`): no tutorial
+  code runs, a broken `@ref`/`@extref` or a VitePress error fails it. It runs on `main`
+  and on a pull request with the label `run ci github-runner`.
 - Build the documentation against `OptimalControl` v3.0.0-beta (#91):
   `docs/Project.toml` now requires `OptimalControl = "3"` (resolved from
   `ct-registry`), `MadNLP = "0.10"` and `OrdinaryDiffEq = "7"`.
@@ -53,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   local `solve` method of the MPC page (renamed `solve_navigation`).
 - Unused documentation dependencies `LiveServer` and `Suppressor`, and the `TagBot`
   workflow: the package is not registered, tags come from `release.yml`.
+- The package scaffolding: `test/` (Aqua on an empty module), `Coverage.yml` and
+  `codecov.yml`, the `greet()` stub, and the Coverage and code-style badges of the README
+  template. `src/Tutorials.jl` stays as an empty module, needed by the shared
+  Documentation workflow.
 
 ### Fixed
 

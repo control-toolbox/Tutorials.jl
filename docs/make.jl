@@ -150,6 +150,11 @@ Draft = false
 =#
 draft = true  # Draft mode: if true, @example blocks in markdown are not executed
 
+# The check of CI.yml (`docs/build-pages.sh --check`, which switches every page to draft):
+# nothing is deployed, and a problem Documenter only warns about on a normal build — a
+# broken `@ref` or `@extref`, a malformed block — fails the build.
+docs_check = get(ENV, "DOCS_CHECK", "false") == "true"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Deploy decision (SITE13)
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -187,7 +192,7 @@ CTBase.DevTools.track_documentation_build(;
 # ═══════════════════════════════════════════════════════════════════════════════
 makedocs(;
     draft=draft,
-    warnonly=true,
+    warnonly=!docs_check,
     sitename="Tutorials",
     format=DocumenterVitepress.MarkdownVitepress(;
         repo=repo_url,
@@ -225,7 +230,9 @@ makedocs(;
 # Deploy documentation to GitHub Pages
 # ═══════════════════════════════════════════════════════════════════════════════
 bases_file = joinpath(@__DIR__, "build", "bases.txt")
-if !deploy_decision.all_ok
+if docs_check
+    @info "Skipping deployment: DOCS_CHECK=true (the draft check of CI.yml)."
+elseif !deploy_decision.all_ok
     reason = if get(ENV, "GITHUB_EVENT_NAME", "") == "pull_request" && !push_preview
         "no preview requested (label `documentation push preview` absent)"
     else

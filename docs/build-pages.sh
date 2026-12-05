@@ -7,6 +7,10 @@
 #
 #   docs/build-pages.sh [PAGE.md ...]   build each given page alone (default: every page
 #                                       of docs/src/ that opts out of draft mode)
+#   docs/build-pages.sh --check         build once with every page in draft, with
+#                                       DOCS_CHECK=true: no code runs, a broken reference
+#                                       fails the build, the exit code is the build's.
+#                                       This is the CI check (.github/workflows/CI.yml).
 #
 # The output of each build goes to docs/build-pages/<page>.log, and a summary line per
 # page to docs/build-pages/summary.txt: exit code, time, and the number of lines of the log
@@ -28,6 +32,13 @@ BACKUP="$(mktemp -d)"
 cp -R "$SRC/." "$BACKUP/"
 restore() { cp -R "$BACKUP/." "$SRC/"; rm -rf "$BACKUP"; }
 trap restore EXIT
+
+if [ "${1:-}" = "--check" ]; then
+    for f in "$SRC"/*.md; do perl -0pi -e 's/Draft = false/Draft = true/' "$f"; done
+    cd "$REPO_DIR"
+    DOCS_CHECK=true julia --project=docs docs/make.jl
+    exit $?
+fi
 
 if [ $# -gt 0 ]; then
     PAGES=("$@")
