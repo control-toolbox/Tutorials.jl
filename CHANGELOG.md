@@ -53,5 +53,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `docs/make.jl` loads the packages of the pages before `makedocs`: a `using` that had to
-  precompile inside a page blocked on Documenter's output capture and hung the build.
+- `docs/make.jl` sets `GKSwstype=100`: a figure saved before any figure was shown made GR
+  start its viewer and wait for it, and the local build hung.

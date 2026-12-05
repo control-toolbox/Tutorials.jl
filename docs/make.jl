@@ -9,22 +9,17 @@
 push!(LOAD_PATH, joinpath(@__DIR__))
 push!(LOAD_PATH, joinpath(@__DIR__, ".."))
 
+# GR without a display. A figure saved with `savefig` before any figure has been shown
+# (a gallery thumbnail, see below) otherwise makes GR start its `gksqt` viewer and wait
+# for it: on a machine with a display, the build hangs at 0 % CPU, with no message.
+ENV["GKSwstype"] = "100"
+
 using CTBase
 using Documenter
 using DocumenterInterLinks
 using DocumenterVitepress
 using OptimalControl
 using Plots
-
-# Load the packages of the pages once, before makedocs. Documenter captures the output of
-# each block in a pipe that it drains only when the block ends. When a `using` in a page
-# has to precompile (an extension, after a change of the environment), the precompilation
-# process blocks on that full pipe, Julia waits for it, and the build hangs at 0 % CPU,
-# with no message. Loading here precompiles with the normal output. The pages still load
-# what they use: this only fills the caches. Add a package here when a page starts to use
-# it.
-using BenchmarkTools, DataFrames, DifferentiationInterface, ForwardDiff, MINPACK, MadNLP
-using NLPModels, NLPModelsIpopt, NonlinearSolve, OrdinaryDiffEq, Printf, Symbolics
 
 # DocumenterVitepress picks the highest-priority MIME type a plot object responds to
 # (image/png: 4.0 over image/svg+xml: 3.0) — the opposite of Documenter.HTML, which
