@@ -164,13 +164,13 @@ sol0 = solve(goddard_problem(Tmax_0); display=false, scheme=:midpoint, grid_size
 Then, we perform the continuation on the maximal thrust. We wrap the continuation in a function that redefines the OCP at each step with the new `Tmax` value.
 
 ```@example main-cont
-function continuation_goddard(Tmax_range; init=nothing, scheme=:midpoint, grid_size=200)
+function continuation_goddard(Tmax_range; init=nothing, scheme=:midpoint, grid_size=200, options...)
     data = DataFrame(Tmax=Float64[], Objective=Float64[], Iterations=Int[])
     sols = Vector{Any}()
     sol = init
     for Tmax_local ∈ Tmax_range
         ocp = goddard_problem(Tmax_local)
-        sol = solve(ocp; init=sol, display=false, scheme=scheme, grid_size=grid_size)
+        sol = solve(ocp; init=sol, display=false, scheme=scheme, grid_size=grid_size, options...)
         @assert successful(sol) "Solution failed for Tmax=$Tmax_local"
         push!(data, (Tmax=Tmax_local, Objective=objective(sol), Iterations=iterations(sol)))
         push!(sols, sol)
@@ -215,7 +215,7 @@ plt_sol = plot()
 for (i, idx) in enumerate(indices)
     plot!(plt_sol, sols[idx]; label="Tmax=$(round(data.Tmax[idx], digits=2))", time=:normalize, color=i)
 end
-plt_sol = plot(plt_sol; size=(800, 800), leftmargin=5mm)
+plt_sol = plot(plt_sol; size=(800, 1600), leftmargin=5mm)
 Main.gallery_thumbnail(plt_sol, "continuation") # hide
 plt_sol # hide
 ```
@@ -240,6 +240,63 @@ Main.animation("rockets";  # hide
     rockets=[rocket(sols[i], "Tmax = $(round(data.Tmax[i], digits=2))") # hide
              for i in reverse(indices)]) # hide
 ```
+
+## Keeping the warm start: Ipopt options
+
+`init=sol` hands Ipopt a good starting point, but the defaults of an interior-point method
+are tuned for a cold start: the first barrier parameter `mu_init` is large (0.1), which
+pulls the iterate towards the centre of the feasible set, and `bound_push` and `bound_frac`
+(both 1e-2) move the initial point away from its bounds before the first iteration. A
+warm start can therefore be partly undone by the solver. The usual remedy is to make Ipopt
+trust the point: a small `mu_init` and small `bound_push`, `bound_frac`.
+
+Two of these are not simple switches, and `describe(:ipopt)` shows why (see
+[Choosing a method](@extref OptimalControl solve-choosing-a-method)):
+
+- `mu_init` is declared by the Ipopt strategy, but Ipopt only reads it with the
+  `monotone` barrier update, while OptimalControl defaults to `mu_strategy="adaptive"`. A
+  small `mu_init` alone changes nothing; `mu_strategy="monotone"` has to come with it.
+- `bound_push` and `bound_frac` are not declared by the strategy (only the
+  `warm_start_*` variants are, and they need `warm_start_init_point="yes"`, which also
+  expects dual values that are not passed yet). To set them anyway, they are forced with
+  `route_to(:ipopt, bypass(value))`, as explained in
+  [Options and routing](@extref OptimalControl solve-options).
+
+The Goddard continuation above accepts these options and passes them to every `solve`:
+
+```@example main-cont
+warm_options = (mu_strategy="monotone", mu_init=1e-6,
+                bound_push=route_to(:ipopt, bypass(1e-8)),
+                bound_frac=route_to(:ipopt, bypass(1e-8)))
+settings = [
+    "default"                     => (;),
+    "small mu_init, monotone"     => (mu_strategy="monotone", mu_init=1e-6),
+    "small bound_push/bound_frac" => (bound_push=route_to(:ipopt, bypass(1e-8)),
+                                      bound_frac=route_to(:ipopt, bypass(1e-8))),
+    "all three"                   => warm_options,
+]
+Tmaxs = range(Tmax_0, Tmax_f, length=9)
+results = DataFrame(Options=String[], Total=Int[], Min=Int[], Max=Int[])
+for (name, options) in settings
+    d, _ = continuation_goddard(Tmaxs; init=sol0, options...)
+    push!(results, (name, sum(d.Iterations), minimum(d.Iterations), maximum(d.Iterations)))
+end
+println(results)
+```
+
+```@example main-cont
+@assert all(r -> r.Total > 0, eachrow(results))   # hide
+nothing                                           # hide
+```
+
+Here the warm settings do **not** help: the solution of one step is already close to the
+next, and the default barrier parameter handles it in 15 to 20 iterations; forcing Ipopt
+to stay close costs more iterations, not fewer. The settings are made for another
+situation, a path that passes near a change of structure, where the default options let
+the iterate jump to another branch of local minima; there, keeping the warm start is what
+keeps the path on its branch. They are also meant only for an initial guess that comes from
+a previous solve: from a crude guess, a small `mu_init` can slow Ipopt down or make it
+fail. Measure, as above, before changing them.
 
 ## Best practices and limitations
 

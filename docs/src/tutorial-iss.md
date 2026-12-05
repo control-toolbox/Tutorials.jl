@@ -29,14 +29,14 @@ Let us consider the following optimal control problem:
 \left\{ 
     \begin{array}{l}
         \min \displaystyle \frac{1}{2} \int_{t_0}^{t_f} u^2(t) \, \mathrm{d} t\\[1.0em]
-        \dot{x}(t)  =  \displaystyle -x(t)+\alpha x^2(t)+u(t), \quad  u(t) \in \R, 
+        \dot{x}(t)  =  \displaystyle -x(t)+\alpha x^2(t)+u(t), \quad  u(t) \in \mathbb{R}, 
         \quad t \in [t_0, t_f] \text{ a.e.}, \\[0.5em]
         x(t_0) = x_0, \quad x(t_f) = x_f,
     \end{array}
 \right.%
 ```
 
-with $t_0 = 0$, $t_f = 1$, $x_0 = -1$, $x_f = 0$, $\alpha=1.5$ and $\forall\, t \in [t_0, t_f]$, $x(t) \in \R$.
+with $t_0 = 0$, $t_f = 1$, $x_0 = -1$, $x_f = 0$, $\alpha=1.5$ and $\forall\, t \in [t_0, t_f]$, $x(t) \in \mathbb{R}$.
 
 ```@example main-iss
 const t0 = 0
@@ -44,6 +44,7 @@ const tf = 1
 const x0 = -1
 const xf = 0
 const α  = 1.5
+
 ocp = @def begin
 
     t ∈ [t0, tf], time
@@ -142,7 +143,7 @@ Now, to solve the (BVP) we introduce the **shooting function**:
 
 ```math
     \begin{array}{rlll}
-        S \colon    & \R    & \longrightarrow   & \R \\
+        S \colon    & \mathbb{R}    & \longrightarrow   & \mathbb{R} \\
                     & p_0    & \longmapsto     & S(p_0) = \pi( \varphi_{t_0, x_0, p_0}(t_f) ) - x_f.
     \end{array}
 ```
@@ -236,7 +237,10 @@ println("MINPACK (hybrj)    ", round(1e6 * t_minpack; digits=1), " μs")
 
 With a poor initial guess, Newton's method still converges here, in a few iterations.
 Each iterate integrates the extremal from $(x_0, p_0)$, reads the miss $S(p_0)$ at the
-final time, and follows the tangent of $S$ to its zero to get the next $p_0$:
+final time, and follows the tangent of $S$ to its zero to get the next $p_0$. The
+animation shows the three views of the same iteration: the state against time, the
+extremal in the phase space $(x, p)$, where the target is the vertical line $x = x_f$, and
+the shooting function.
 
 ```@example main-iss
 import ForwardDiff
@@ -255,14 +259,14 @@ end
 tt = range(t0, tf, 120)
 frames = map(iterates) do q
     sol_q = φ((t0, tf), x0, q)
-    (p0=q, S=S(q), dS=dS(q), t=collect(tt), x=state(sol_q).(tt))
+    (p0=q, S=S(q), dS=dS(q), t=collect(tt), x=state(sol_q).(tt), p=costate(sol_q).(tt))
 end
 pp = range(-0.2, 1.6, 150)
 Main.animation("shooting";  # hide
     alt="Newton's method on the shooting function: from p0 = 1.5, each " * # hide
-        "trajectory is integrated up to the final time, misses the target, and " * # hide
-        "the tangent of the shooting function gives a better p0, until the " * # hide
-        "trajectory hits x(tf) = 0.", # hide
+        "extremal is integrated up to the final time, shown as the state against " * # hide
+        "time and in the phase space (x, p), misses the target, and the tangent of " * # hide
+        "the shooting function gives a better p0, until the extremal hits x(tf) = 0.", # hide
     t0=t0, tf=tf, x0=x0, xf=xf, iterates=frames, # hide
     curve=(p=collect(pp), S=clamp.(S.(pp), -2, 4))) # hide
 ```
@@ -321,7 +325,7 @@ function plot_shooting(S::Function, p0::Float64; Np0=20, kwargs...)
         x = state(sol).(tspan)
         p = costate(sol).(tspan)
         label = i==1 ? "extremals" : false 
-        plot!(plt_flow, x, p, color=:blue, label=label) 
+        plot!(plt_flow, x, p, color="#1f6feb", alpha=0.6, label=label) 
     end 
  
     # Plot wavefronts: set of points reached by the flow at given times
@@ -336,29 +340,29 @@ function plot_shooting(S::Function, p0::Float64; Np0=20, kwargs...)
     end 
     for j ∈ eachindex(times) 
         label = j==1 ? "flow at times" : false 
-        plot!(plt_flow, xs[:, j], ps[:, j], color=:green, linewidth=2, label=label) 
+        plot!(plt_flow, xs[:, j], ps[:, j], color="#8957e5", linewidth=2, label=label) 
     end 
  
     # Add boundary condition x = xf (vertical line)
     plot!(plt_flow, xlims=(-1.1, 1), ylims=(p0_min, p0_max)) 
-    plot!(plt_flow, [0, 0], [p0_min, p0_max], color=:black, xlabel="x", ylabel="p", label="x=xf") 
+    plot!(plt_flow, [0, 0], [p0_min, p0_max], color="#2e9e5b", linestyle=:dash, linewidth=1.5, xlabel="x", ylabel="p", label="x=xf") 
      
     # Plot the extremal solution (in red) that satisfies the boundary condition
     sol = φ((t0, tf), x0, p0_sol)
     x = state(sol).(tspan)
     p = costate(sol).(tspan)
-    plot!(plt_flow, x, p, color=:red, linewidth=2, label="extremal solution") 
-    plot!(plt_flow, [x[end]], [p[end]], seriestype=:scatter, color=:green, label=false) 
+    plot!(plt_flow, x, p, color="#2e9e5b", linewidth=2.5, label="extremal solution") 
+    plot!(plt_flow, [x[end]], [p[end]], seriestype=:scatter, color="#2e9e5b", label=false) 
  
     # RIGHT PLOT: shooting function S(p₀)
     # The shooting function maps initial costate p₀ to the final state error
     # The zero of this function gives the correct initial costate
     p0s = range(p0_min, p0_max, length=200) 
     plt_shoot = plot(xlims=(p0_min, p0_max), ylims=(-2, 4), xlabel="p₀", ylabel="y") 
-    plot!(plt_shoot, p0s, S, linewidth=2, label="S(p₀)", color=:green) 
-    plot!(plt_shoot, [p0_min, p0_max], [0, 0], color=:black, label="y=0") 
-    plot!(plt_shoot, [p0_sol, p0_sol], [-2, 0], color=:black, label="p₀ solution", linestyle=:dash) 
-    plot!(plt_shoot, [p0_sol], [0], seriestype=:scatter, color=:green, label=false) 
+    plot!(plt_shoot, p0s, S, linewidth=2, label="S(p₀)", color="#1f6feb") 
+    plot!(plt_shoot, [p0_min, p0_max], [0, 0], color=:gray, label="y=0") 
+    plot!(plt_shoot, [p0_sol, p0_sol], [-2, 0], color="#2e9e5b", label="p₀ solution", linestyle=:dash) 
+    plot!(plt_shoot, [p0_sol], [0], seriestype=:scatter, color="#2e9e5b", label=false) 
  
     # Combine both plots: left shows phase space, right shows shooting function
     plot(plt_flow, plt_shoot; layout=(1,2), leftmargin=15px, bottommargin=15px, kwargs...) 

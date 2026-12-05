@@ -82,10 +82,15 @@ Every page on this site executes its code when the documentation is built, again
 single pinned environment. You can inspect that environment below, or download it and
 rebuild it locally.
 
-| Download | Contents |
-| :--- | :--- |
-| [`Project.toml`](assets/Project.toml) | the packages this documentation depends on directly |
-| [`Manifest.toml`](assets/Manifest.toml) | the exact version of every package in the resolved dependency tree |
+```@example main
+using Markdown # hide
+Markdown.parse(join([ # hide
+    "| Download | Contents |", # hide
+    "| :--- | :--- |", # hide
+    "| [`Project.toml`](assets/Project.toml) | the packages this documentation depends on directly |", # hide
+    "| [`Manifest.toml`](assets/Manifest.toml) | the exact version of every package in the resolved dependency tree |", # hide
+], "\n")) # hide
+```
 
 ::: details Environment used to build this documentation
 
