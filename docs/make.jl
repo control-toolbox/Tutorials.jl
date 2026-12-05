@@ -148,7 +148,7 @@ repo_url = "github.com/control-toolbox/Tutorials.jl"
 Draft = false
 ```
 =#
-draft = true  # Draft mode: if true, @example blocks in markdown are not executed
+draft = false  # Draft mode: if true, @example blocks in markdown are not executed
 
 # The check of CI.yml (`docs/build-pages.sh --check`, which switches every page to draft):
 # nothing is deployed, and a problem Documenter only warns about on a normal build — a

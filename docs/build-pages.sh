@@ -29,6 +29,8 @@ SRC="$DOCS_DIR/src"
 OUT="$DOCS_DIR/build-pages"
 BACKUP="$(mktemp -d)"
 
+source "$DOCS_DIR/local-setup.sh"
+
 cp -R "$SRC/." "$BACKUP/"
 restore() { cp -R "$BACKUP/." "$SRC/"; rm -rf "$BACKUP"; }
 trap restore EXIT
@@ -51,6 +53,7 @@ fi
 mkdir -p "$OUT"
 : > "$OUT/summary.txt"
 cd "$REPO_DIR"
+local_minpack
 for page in "${PAGES[@]}"; do
     cp -R "$BACKUP/." "$SRC/"
     for f in "$SRC"/*.md; do

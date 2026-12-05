@@ -27,6 +27,8 @@ REPO_DIR="$(dirname "$DOCS_DIR")"
 PREVIEW="$DOCS_DIR/build-preview"
 SITE="$DOCS_DIR/build/1" # where DocumenterVitepress puts the built site
 
+source "$DOCS_DIR/local-setup.sh"
+
 usage() {
     sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
@@ -35,6 +37,7 @@ usage() {
 build() {
     local log="${1:-/dev/stdout}"
     cd "$REPO_DIR"
+    local_minpack
     if ! julia --project=docs docs/make.jl >"$log" 2>&1; then
         echo "build failed, preview kept (see $log)" >&2
         exit 1

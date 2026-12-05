@@ -26,18 +26,14 @@ The state and control variables represent:
 
 The angular velocity is limited and normalized: $\|u(t)\| \leq 1$. There are boundary conditions at the initial time $t=0$ and at the final time $t=t_f$, on the position $(x,y)$ and on the angle $\theta$. The objective is to minimize the final time.
 
-The condition $\|w\|<1$ ensures that the ship can always make progress against the current, since the ship's own velocity has unit magnitude.
+The condition $\|w\| \lt 1$ ensures that the ship can always make progress against the current, since the ship's own velocity has unit magnitude.
 
 This topic stems from a collaboration between the University Côte d'Azur and the French company [CGG](https://www.cgg.com), which is interested in optimal maneuvers of very large ships for marine exploration.
 
 ```@raw html
-<img 
-      src="./assets/ship.jpg"
-      style="display: block;
-      margin-left: auto;
-      margin-right: auto;
-      width: 50%;"
->
+<figure>
+  <img src="./assets/ship.jpg" alt="A seismic exploration ship" width="50%"/>
+</figure>
 ```
 
 ## Data
@@ -263,33 +259,29 @@ The trajectory shows the ship's path when assuming the current is constant and e
 
 ## Simulation of the Real System
 
-In the previous simulation, we assumed that the current is constant. However, from a practical standpoint, the current depends on the position $(x, y)$. Given a current model, provided by the function `current`, we can simulate the actual trajectory of the ship, as long as we have the initial condition and the control over time.
+In the previous simulation, we assumed that the current is constant. However, from a practical standpoint, the current depends on the position $(x, y)$. Given a current model, provided by the function `current`, we can simulate the actual trajectory of the ship, as long as we have the initial condition and the control over time. This is a simulation, not an optimisation: `Flow` integrates the controlled vector field under an open-loop law, the control as a function of time (see [Simulation](@extref OptimalControl flows-simulation)), exactly as the Riccati equation is integrated in the [LQR tutorial](@ref tutorial-lqr).
 
 ::: details Realistic trajectory simulation function (click to unfold)
 
 ```@example main-mpc
-function realistic_trajectory(tf, t0, x0, y0, θ0, u, current; abstol=1e-12, reltol=1e-12, saveat=[])
-    
-    function rhs!(dq, q, dummy, t)
+function realistic_trajectory(tf, t0, x0, y0, θ0, u, current; abstol=1e-12, reltol=1e-12)
+
+    # the ship in the actual current, driven by the control u(t): a controlled vector field
+    # and an open-loop law, integrated by Flow
+    function ship(q, ω)
         x, y, θ = q
         w = current(x, y)
-        dq[1] = w[1] + cos(θ)
-        dq[2] = w[2] + sin(θ)
-        dq[3] = u(t)
+        return [w[1] + cos(θ), w[2] + sin(θ), ω]
     end
-    
-    q0 = [x0, y0, θ0]
-    tspan = (t0, tf)
-    ode = ODEProblem(rhs!, q0, tspan)
-    sol = OrdinaryDiffEq.solve(ode, Tsit5(), abstol=abstol, reltol=reltol, saveat=saveat)
+    flow = Flow(ControlledVectorField(ship), OpenLoop(u); abstol=abstol, reltol=reltol)
+    traj = flow((t0, tf), [x0, y0, θ0])
 
-    t = sol.t
-    x = t -> sol(t)[1]
-    y = t -> sol(t)[2]
-    θ = t -> sol(t)[3]
+    x = t -> traj(t)[1]
+    y = t -> traj(t)[2]
+    θ = t -> traj(t)[3]
 
-    return t, x, y, θ
-    
+    return time_grid(traj), x, y, θ
+
 end
 nothing # hide
 ```
@@ -328,13 +320,28 @@ Note that the final position (shown in red) differs from the target position (sh
 
 In practice, we do not have the actual current data for the entire trajectory in advance, which is why we will regularly recalculate the optimal control. The idea is to update the optimal control at regular time intervals, taking into account the current at the position where the ship is located. We are therefore led to solve a number of problems with constant current, with this being updated regularly. This is an introduction to the so-called Model Predictive Control (MPC) methods.
 
-The MPC algorithm works as follows:
+The MPC algorithm works as follows, with the current model $w(x, y)$ and $z = (x, y, \theta)$:
 
-1. At each iteration, measure the current at the ship's current position
-2. Solve an optimal control problem assuming this current is constant over the entire remaining trajectory
-3. Apply the optimal control for a fixed time step `Δt`
-4. Simulate the ship's motion using the actual position-dependent current
-5. Update the ship's position and repeat until reaching the target
+```math
+\begin{array}{rl}
+\hline
+& \textbf{Input: } z_0,\ z_f,\ w,\ \Delta t,\ \varepsilon,\ N_{\max} \\
+\hline
+1: & t \gets t_0, \quad z \gets z_0, \quad N \gets 1 \\
+2: & \textbf{repeat} \\
+3: & \quad w_N \gets w(x, y) \quad \triangleright \text{ measure the current at the position of the ship} \\
+4: & \quad (t_f, u) \gets \text{optimal control problem from } (t, z), \text{ constant current } w_N \\
+5: & \quad t^+ \gets \min(t + \Delta t,\ t_f) \\
+6: & \quad z \gets \text{state at } t^+ \text{ of the real system, driven by } u \\
+7: & \quad t \gets t^+, \quad N \gets N + 1 \\
+8: & \textbf{until } \|z - z_f\| \le \varepsilon \text{ or } t = t_f \text{ or } N > N_{\max} \\
+\hline
+\end{array}
+```
+
+The solve at line 4 is the optimal control problem of the first sections, restarted from the
+measured state; line 6 is the simulation of the real system of the previous section.
+
 
 The parameters are:
 
