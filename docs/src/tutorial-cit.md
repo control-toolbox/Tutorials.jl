@@ -561,6 +561,7 @@ nothing # hide
 ```
 
 :::
+
 #### Direct solution: state and costate
 
 The left column shows the state components (position $x, y$ and velocity $v_x, v_y$); the right column shows the corresponding costates. The vertical dashed lines mark the waypoint times. Note how the **velocity costates** $p^v_x$ and $p^v_y$ are **continuous** across junctions, while the **position costates** $p^x_x$ and $p^x_y$ may **jump** — this is the key structural difference from the tram problem.

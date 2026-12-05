@@ -14,11 +14,14 @@ This tutorial demonstrates how to combine **symbolic derivation of equations of 
 **periodic orbit** for a [cart-pole](https://en.wikipedia.org/wiki/Inverted_pendulum) system.
 
 The first step is to obtain an explicit state-space model
+
 ```math
 \dot X = f(X,u),
 ```
+
 from the Lagrangian description of the system. This is done automatically using `Symbolics.jl`, avoiding manual derivations.
 We then formulate an optimal control problem: find a control input ``u(t)`` such that the system returns to its initial state after a fixed time ``t_f`` (periodicity constraint), while minimizing the quadratic cost
+
 ```math
 \int_0^{t_f} u(t)^2 \,\mathrm d t.
 ```
@@ -144,8 +147,6 @@ D = Differential(t)
 q = [x, θ]
 nothing # hide
 ```
-
-
 
 ### Kinematics and Lagrangian, automatically
 

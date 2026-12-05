@@ -134,7 +134,6 @@ nothing # hide
 
 :::
 
-
 ```@example main-mpc
 # Display the boundary conditions and the current in the augmented phase plane
 plt = plot(
@@ -296,7 +295,6 @@ nothing # hide
 ```
 
 :::
-
 
 ```@example main-mpc
 # Realistic trajectory

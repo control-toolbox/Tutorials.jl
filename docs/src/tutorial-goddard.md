@@ -499,7 +499,6 @@ nothing # hide
 
 :::
 
-
 We now compare numerically the direct and indirect solutions. The comparison includes L2 norms for the state and control variables, as well as absolute and relative errors for the variable (final time) and the objective. The L2 norm is computed using the trapezoidal rule over the time grid of the direct solution.
 
 ```@example main-goddard

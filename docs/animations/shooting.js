@@ -77,9 +77,9 @@ function scene(data) {
         // the miss, read off at tf, then the tangent to the next iterate
         ctx.beginPath(); ctx.arc(RX(it.p0), RY(it.S), 5, 0, 2 * Math.PI); ctx.fill();
         if (!last && f >= 0.7) {
-          const pn = it.p0 - it.S / it.dS;
+          const pNext = it.p0 - it.S / it.dS;
           ctx.strokeStyle = C.palette[1]; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(RX(it.p0), RY(it.S)); ctx.lineTo(RX(pn), RY(0)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(RX(it.p0), RY(it.S)); ctx.lineTo(RX(pNext), RY(0)); ctx.stroke();
           ctx.setLineDash([]);
         }
       }
