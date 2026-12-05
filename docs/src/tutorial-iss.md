@@ -4,6 +4,10 @@ Draft = false
 
 # [Indirect simple shooting](@id tutorial-indirect-simple-shooting)
 
+```@raw html
+<TutorialFacts id="iss" />
+```
+
 In this tutorial we present the indirect simple shooting method on a simple example.
 
 Let us start by importing the necessary packages. We import the [OptimalControl.jl](https://control-toolbox.org/OptimalControl.jl) package to define the optimal control problem.  We import the [Plots.jl](https://docs.juliaplots.org) package to plot the solution.  The [OrdinaryDiffEq.jl](https://docs.sciml.ai/OrdinaryDiffEq) package is used as the ODE solver backend by the Flow function from OptimalControl.jl and the [MINPACK.jl](https://github.com/sglyon/MINPACK.jl) package permits to solve the shooting equation.
@@ -154,97 +158,113 @@ At the end, solving (BVP) is equivalent to solve $S(p_0) = 0$. This is what we c
 
 !!! note "Initial guess"
 
-    In practice, the initial guess for the shooting method can be obtained from the solution of the direct method. See for instance the examples [Double integrator: energy minimisation](@extref OptimalControl example-double-integrator-energy) and [Double integrator: time minimisation](@extref OptimalControl example-double-integrator-time).
+    In practice, the initial guess for the shooting method can be obtained from the solution of the direct method. See for instance the examples [Double integrator: energy minimisation](@extref OptimalControl examples-double-integrator-energy) and [Double integrator: time minimisation](@extref OptimalControl examples-double-integrator-time).
 
 ```@example main-iss
 ξ = [0.1]    # initial guess
 nothing # hide
 ```
 
-### MINPACK.jl
-
-We can use the [MINPACK.jl](https://github.com/sglyon/MINPACK.jl) to solve the shooting equation. To compute the Jacobian of the shooting function we use [DifferentiationInterface.jl](https://juliadiff.org/DifferentiationInterface.jl/DifferentiationInterface) with [ForwardDiff.jl](https://juliadiff.org/ForwardDiff.jl) backend.
-
-```@setup main-iss
-using MINPACK
-using NonlinearSolve  # interface to NLE solvers
-struct MYSOL
-    x::Vector{Float64}
-end
-function fsolve(f, j, x; kwargs...)
-    try
-        MINPACK.fsolve(f, j, x; kwargs...)
-    catch e
-        println("Error using MINPACK")
-        println(e)
-        println("hybrj not supported. Replaced by NonlinearSolve even if it is not visible on the doc.")
-        nle! = (s, ξ, λ) -> f(s, ξ)
-        prob = NonlinearProblem(nle!, ξ)
-        sol = solve(prob, SimpleNewtonRaphson(); abstol=1e-8, reltol=1e-8, show_trace=Val(true))
-        return MYSOL(sol.u)
-    end
-end
-```
-
-```@example main-iss
-using DifferentiationInterface
-import ForwardDiff
-backend = AutoForwardDiff()
-nothing # hide
-```
-
-Let us define the problem to solve.
-
-```@example main-iss
-nle!(s, ξ) = s[1] = S(ξ[1])                                 # auxiliary function
-jnle!(js, ξ) = jacobian!(nle!, similar(ξ), js, backend, ξ)  # Jacobian of nle
-nothing # hide
-```
-
-We are now in position to solve the problem with the `hybrj` solver from MINPACK.jl through the `fsolve` function, providing the Jacobian. Let us solve the problem and retrieve the initial costate solution.
-
-```@example main-iss
-sol = fsolve(nle!, jnle!, ξ; show_trace=true)    # resolution of S(p0) = 0
-p0_sol = sol.x[1]                                # costate solution
-println("\ncostate:    p0 = ", p0_sol)
-println("shoot: |S(p0)| = ", abs(S(p0_sol)), "\n")
-```
-
 ### NonlinearSolve.jl
 
-Alternatively, we can use the [NonlinearSolve.jl](https://docs.sciml.ai/NonlinearSolve) package to solve the shooting equation. The code is similar, but we use the `solve` function instead of `fsolve`. Let us define the problem.
+We solve the shooting equation with [NonlinearSolve.jl](https://docs.sciml.ai/NonlinearSolve).
+The problem is the function, written in place, and the initial guess:
 
 ```@example main-iss
-nle!(s, ξ, _) = s[1] = S(ξ[1])    # auxiliary function
-prob = NonlinearProblem(nle!, ξ)  # NLE problem with initial guess
+nle!(s, ξ, _) = s[1] = S(ξ[1])    # S(ξ) = 0, in place
+prob = NonlinearProblem(nle!, ξ)  # with the initial guess
 nothing # hide
 ```
 
 Now, let us solve the problem and retrieve the initial costate solution.
 
 ```@example main-iss
-sol = solve(prob; show_trace=Val(true)) # resolution of S(p0) = 0  
+sol = solve(prob; show_trace=Val(true)) # resolution of S(p0) = 0
 p0_sol = sol.u[1] # costate solution
 println("\ncostate:    p0 = ", p0_sol)
 println("shoot: |S(p0)| = ", abs(S(p0_sol)), "\n")
 ```
 
-### Benchmarking
-
-Let us benchmark the methods to solve the shooting equation.
+NonlinearSolve offers several algorithms; its default and a plain Newton method, timed
+with BenchmarkTools:
 
 ```@example main-iss
-@benchmark fsolve(nle!, jnle!, ξ; tol=1e-8, show_trace=false) # MINPACK
+tol = (abstol=1e-8, reltol=1e-8)
+t_default = @belapsed solve(prob; tol...)
+t_newton = @belapsed solve(prob, SimpleNewtonRaphson(); tol...)
+println("default algorithm  ", round(1e6 * t_default; digits=1), " μs")
+println("Newton–Raphson     ", round(1e6 * t_newton; digits=1), " μs")
+```
+
+They cost about the same here. The shooting function integrates an ODE at each call: the
+solvers spend most of their time there, and what differs between them is the number of
+calls they make.
+
+### MINPACK.jl
+
+[MINPACK.jl](https://github.com/sglyon/MINPACK.jl) wraps the Fortran solver `hybrj`, a
+Powell hybrid method, which takes the Jacobian of the shooting function. We compute it by
+automatic differentiation, with
+[DifferentiationInterface.jl](https://juliadiff.org/DifferentiationInterface.jl/DifferentiationInterface)
+and the [ForwardDiff.jl](https://juliadiff.org/ForwardDiff.jl) backend.
+
+!!! warning "MINPACK on Apple silicon"
+
+    `fsolve` with a Jacobian passes Julia closures to C, which Julia does not support on
+    the `aarch64` architecture: on an Apple silicon Mac, the call below throws
+    `cfunction: closures are not supported on this platform`. Use NonlinearSolve there.
+
+```@example main-iss
+using DifferentiationInterface
+import ForwardDiff
+backend = AutoForwardDiff()
+
+nle!(s, ξ) = s[1] = S(ξ[1])                                 # S(ξ) = 0
+jnle!(js, ξ) = jacobian!(nle!, similar(ξ), js, backend, ξ)  # its Jacobian
+nothing # hide
 ```
 
 ```@example main-iss
-@benchmark solve(prob; abstol=1e-8, reltol=1e-8, show_trace=Val(false)) # NonlinearSolve
+sol_minpack = fsolve(nle!, jnle!, ξ; show_trace=true)   # resolution of S(p0) = 0
+println("\ncostate:    p0 = ", sol_minpack.x[1])
+println("shoot: |S(p0)| = ", abs(S(sol_minpack.x[1])), "\n")
+t_minpack = @belapsed fsolve(nle!, jnle!, ξ; tol=1e-8, show_trace=false)
+println("MINPACK (hybrj)    ", round(1e6 * t_minpack; digits=1), " μs")
 ```
 
-We can also use the [`SimpleNewtonRaphson()` descent algorithm](https://docs.sciml.ai/NonlinearSolve/stable/tutorials/code_optimization/) from NonlinearSolve as an alternative solver.
+## Newton's method at work
+
+With a poor initial guess, Newton's method still converges here, in a few iterations.
+Each iterate integrates the extremal from $(x_0, p_0)$, reads the miss $S(p_0)$ at the
+final time, and follows the tangent of $S$ to its zero to get the next $p_0$:
 
 ```@example main-iss
-@benchmark solve(prob, SimpleNewtonRaphson(); abstol=1e-8, reltol=1e-8, show_trace=Val(false)) # NonlinearSolve
+import ForwardDiff
+dS(p0) = ForwardDiff.derivative(S, p0)
+iterates = [1.5]
+while abs(S(iterates[end])) > 1e-10 && length(iterates) < 15
+    push!(iterates, iterates[end] - S(iterates[end]) / dS(iterates[end]))
+end
+for (k, q) in enumerate(iterates)
+    println("iterate ", k - 1, ":  p0 = ", q, "   S(p0) = ", S(q))
+end
+```
+
+```@example main-iss
+@assert abs(iterates[end] - p0_sol) < 1e-8   # hide
+tt = range(t0, tf, 120)
+frames = map(iterates) do q
+    sol_q = φ((t0, tf), x0, q)
+    (p0=q, S=S(q), dS=dS(q), t=collect(tt), x=state(sol_q).(tt))
+end
+pp = range(-0.2, 1.6, 150)
+Main.animation("shooting";  # hide
+    alt="Newton's method on the shooting function: from p0 = 1.5, each " * # hide
+        "trajectory is integrated up to the final time, misses the target, and " * # hide
+        "the tangent of the shooting function gives a better p0, until the " * # hide
+        "trajectory hits x(tf) = 0.", # hide
+    t0=t0, tf=tf, x0=x0, xf=xf, iterates=frames, # hide
+    curve=(p=collect(pp), S=clamp.(S.(pp), -2, 4))) # hide
 ```
 
 ## Plot of the solution
@@ -277,7 +297,7 @@ In the indirect shooting method, the search for the optimal control is replaced 
 
 ```@example main-iss
 using Plots.PlotMeasures 
-function Plots.plot(S::Function, p0::Float64; Np0=20, kwargs...) 
+function plot_shooting(S::Function, p0::Float64; Np0=20, kwargs...)
  
     # times for wavefronts (flow at specific times)
     times = range(t0, tf, length=3)
@@ -350,5 +370,7 @@ nothing # hide
 :::
 
 ```@example main-iss
-plot(S, p0_sol; size=(800, 450))
+plt = plot_shooting(S, p0_sol; size=(800, 450))
+Main.gallery_thumbnail(plt, "iss") # hide
+plt # hide
 ```

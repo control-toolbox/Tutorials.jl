@@ -1,7 +1,11 @@
-# [Constraints at intermediate times](@id tutorial-for-constraints-at-intermediate-times)
-
 ```@meta
 Draft = false
+```
+
+# [Constraints at intermediate times](@id tutorial-for-constraints-at-intermediate-times)
+
+```@raw html
+<TutorialFacts id="cit" />
 ```
 
 In this tutorial, we address a class of optimal control problems where constraints must be enforced at **intermediate times** $t_s \in (t_0, t_f)$, such as passing through a waypoint or stopping at a station. Since OptimalControl.jl does not natively support such constraints, we use a **multi-arc augmentation** technique with time normalisation.
@@ -557,6 +561,7 @@ nothing # hide
 ```
 
 :::
+
 #### Direct solution: state and costate
 
 The left column shows the state components (position $x, y$ and velocity $v_x, v_y$); the right column shows the corresponding costates. The vertical dashed lines mark the waypoint times. Note how the **velocity costates** $p^v_x$ and $p^v_y$ are **continuous** across junctions, while the **position costates** $p^x_x$ and $p^x_y$ may **jump** — this is the key structural difference from the tram problem.
@@ -578,7 +583,9 @@ plot_hover_control(sol_hover_direct)
 The 2D trajectory passes through the four waypoints (star markers). The hovercraft does not stop at intermediate waypoints — only the final velocity is zero.
 
 ```@example main-cit
-plot_hover_trajectory(sol_hover_direct)
+plt = plot_hover_trajectory(sol_hover_direct)
+Main.gallery_thumbnail(plt, "cit") # hide
+plt # hide
 ```
 
 ### Indirect method

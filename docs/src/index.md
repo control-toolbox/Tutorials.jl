@@ -1,95 +1,107 @@
+```@raw html
+---
+layout: home
+
+hero:
+  name: Tutorials
+  text: Optimal control, worked out
+  tagline: Problems and techniques for OptimalControl.jl, each page run at build time — from the discretisation of a problem to a ship steered in a current.
+  image:
+    light: /logo.svg
+    dark: /logo-dark.svg
+    alt: OptimalControl.jl logo
+  actions:
+    - theme: brand
+      text: Browse the tutorials
+      link: /#home-gallery
+    - theme: alt
+      text: OptimalControl.jl
+      link: https://control-toolbox.org/OptimalControl.jl/dev/
+    - theme: alt
+      text: GitHub
+      link: https://github.com/control-toolbox/Tutorials.jl
+
+features:
+  - title: Modelling
+    details: A family of problems, free initial and final times, constraints at intermediate times, dynamics derived with Symbolics.
+    link: /tutorial-lqr
+  - title: Direct methods
+    details: The order of the discretisation schemes, measured; the NLP built and solved by hand; discrete continuation.
+    link: /tutorial-discretisation
+  - title: Indirect methods
+    details: From the maximum principle to a shooting function solved by Newton, up to the singular and boundary arcs of Goddard.
+    link: /tutorial-iss
+  - title: Applications
+    details: The most likely transition path of a stochastic system, and model predictive control of a ship.
+    link: /tutorial-mam
+---
+```
+
 ```@meta
 Draft = false
 ```
 
-# Getting Started
+## Before you start
 
-This collection of tutorials is part of the [control-toolbox ecosystem](https://github.com/control-toolbox). The control-toolbox ecosystem gathers Julia packages for mathematical control and applications. It aims to provide tools to model and solve optimal control problems with ordinary differential equations by direct and indirect methods, both on CPU and GPU. If you want to define an optimal control problem and solve it, please check the [documentation](https://control-toolbox.org/OptimalControl.jl).
+These tutorials assume you have met `@def`, `solve` and `plot`. If not, start with
+[Your first problem](@extref OptimalControl getting-started-first-problem) and the
+[guided tour](@extref OptimalControl getting-started-guided-tour) of the OptimalControl
+documentation. Its [example gallery](@extref OptimalControl examples-gallery) works small
+problems end to end; the pages here go further on one technique each. Every page runs at
+build time: what you read is what the code produced, with the environment given at the
+[bottom of this page](@ref home-reproducibility).
 
-From this page, you can find a list of tutorials to solve optimal control problems with OptimalControl.
+::: tip How to read the pages
 
-## Available tutorials
+- Each page stands alone: it loads its packages and defines its problem.
+- The sections follow a progression — **Modelling**, then what happens inside `solve`
+  (**Direct methods**), then the maximum principle (**Indirect methods**), and finally
+  **Applications** that use all three.
+- Animations have a play/pause button and a slider: drag it to look at any instant.
 
-### Fundamentals
+:::
 
-| Tutorial | Description |
-| :------- | :---------- |
-| **[Linear–quadratic regulator](@ref tutorial-lqr)** | A simple LQR example illustrating how to solve a linear-quadratic OCP. |
-| **[Free final time](@ref tutorial-free-times-final)** | OCP with a free final time `tf`, solved by direct transcription and indirect shooting on a double integrator. |
-| **[Free initial time](@ref tutorial-free-times-initial)** | OCP with a free initial time `t0`, solved by direct transcription and indirect shooting on a double integrator. |
-| **[Free initial and final times](@ref tutorial-free-times-final-initial)** | OCP with both initial and final times as free optimization variables. |
+## [The tutorials](@id home-gallery)
 
-### Direct methods
+```@raw html
+<TutorialsGallery />
+```
 
-| Tutorial | Description |
-| :------- | :---------- |
-| **[Discretisation methods](@ref tutorial-discretisation-methods)** | Compares discretisation schemes (trapeze, midpoint, Gauss-Legendre…) and automatic differentiation backends on the Goddard problem. |
-| **[NLP manipulations](@ref tutorial-nlp)** | Low-level decomposition of `solve`: discretize the OCP, build an NLP model, solve it with an NLP solver, and rebuild the OCP solution. |
-| **[Discrete continuation](@ref tutorial-continuation)** | Uses warm start to implement a discrete continuation method, solving a sequence of OCPs where each solution initializes the next. |
+To go further with concrete applications built with the control-toolbox ecosystem (MRI,
+orbital mechanics, epidemiology, calculus of variations, …), visit
+[control-toolbox.org/applications](https://control-toolbox.org/applications/).
 
-### Indirect methods
-
-| Tutorial | Description |
-| :------- | :---------- |
-| **[Indirect simple shooting](@ref tutorial-indirect-simple-shooting)** | Implements the indirect simple shooting method on a simple example. |
-
-### Combined approaches
-
-| Tutorial | Description |
-| :------- | :---------- |
-| **[Goddard: direct, indirect](@ref tutorial-goddard)** | Solves the Goddard rocket problem (maximize altitude) with both direct and indirect methods, including singular and boundary arcs. |
-| **[Constraints at intermediate times](@ref tutorial-for-constraints-at-intermediate-times)** | Enforces waypoint or station constraints at intermediate times via a multi-arc augmentation with time normalisation. |
-
-### Applications
-
-| Tutorial | Description |
-| :------- | :---------- |
-| **[Minimal action](@ref tutorial-mam)** | Applies the Minimal Action Method (MAM) to find the most probable transition pathway between stable states in a stochastic system. |
-| **[Model Predictive Control](@ref tutorial-mpc)** | Implements MPC for ship navigation in a sea current, with a real-time replanning loop. |
-| **[Symbolic dynamics derivation](@ref tutorial-symbolics)** | Derives the equation of motion for the cart-pole symbolically and determines a periodic orbit. |
-
-To go further with concrete applications built with the control-toolbox ecosystem (MRI, orbital mechanics, epidemiology, calculus of variations, …), visit [control-toolbox.org/applications](https://control-toolbox.org/applications/).
-
-## Reproducibility
+## [Reproducibility](@id home-reproducibility)
 
 ```@setup main
 using Pkg
 using InteractiveUtils
-using Markdown
-
-# Download links for the benchmark environment
-function _downloads_toml(DIR)
-    link_manifest = joinpath("assets", DIR, "Manifest.toml")
-    link_project = joinpath("assets", DIR, "Project.toml")
-    return Markdown.parse("""
-    You can download the exact environment used to build this documentation:
-    - 📦 [Project.toml]($link_project) - Package dependencies
-    - 📋 [Manifest.toml]($link_manifest) - Complete dependency tree with versions
-    """)
-end
 ```
 
-```@example main
-_downloads_toml(".") # hide
-```
+Every page on this site executes its code when the documentation is built, against a
+single pinned environment. You can inspect that environment below, or download it and
+rebuild it locally.
 
-::: details ℹ️ Version info
+| Download | Contents |
+| :--- | :--- |
+| [`Project.toml`](assets/Project.toml) | the packages this documentation depends on directly |
+| [`Manifest.toml`](assets/Manifest.toml) | the exact version of every package in the resolved dependency tree |
+
+::: details Environment used to build this documentation
+
+**Julia version and operating system**
 
 ```@example main
 versioninfo() # hide
 ```
 
-:::
-
-::: details 📦 Package status
+**Direct dependencies**
 
 ```@example main
 Pkg.status() # hide
 ```
 
-:::
-
-::: details 📚 Complete manifest
+**Full dependency tree**
 
 ```@example main
 Pkg.status(; mode = PKGMODE_MANIFEST) # hide

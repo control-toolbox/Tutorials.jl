@@ -2,7 +2,11 @@
 Draft = false
 ```
 
-# [Minimal Action Method using Optimal Control](@id tutorial-mam)
+# [Minimal action method](@id tutorial-mam)
+
+```@raw html
+<TutorialFacts id="mam" />
+```
 
 The Minimal Action Method (MAM) is a numerical technique for finding the most probable transition pathway between stable states in stochastic dynamical systems. It achieves this by minimizing an action functional that represents the path's deviation from the deterministic dynamics, effectively identifying the path of least resistance through the system's landscape.
 
@@ -121,11 +125,11 @@ plot(sol)
 ```@example main-mam
 # Phase space plot
 MLP = state(sol).(time_grid(sol))
-scatter(first.(MLP), last.(MLP), 
-        title="Minimal Action Path",
-        xlabel="u",
-        ylabel="v",
-        label="Transition path")
+plt = scatter(first.(MLP), last.(MLP);
+              title="Minimal action path", xlabel="u", ylabel="v",
+              label="Transition path")
+Main.gallery_thumbnail(plt, "mam") # hide
+plt # hide
 ```
 
 The resulting path shows the most likely transition between the two stable states given a transient time $T=50$, minimizing the action functional while respecting the system's dynamics.

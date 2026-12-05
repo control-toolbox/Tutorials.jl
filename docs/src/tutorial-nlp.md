@@ -2,12 +2,16 @@
 Draft = false
 ```
 
-# [NLP and DOCP manipulations](@id tutorial-nlp)
+# [The NLP, step by step](@id tutorial-nlp)
+
+```@raw html
+<TutorialFacts id="nlp" />
+```
 
 We describe here low-level operations related to the discretized optimal control problem. The standard way to solve an OCP is to call `solve(ocp)`, available in three modes of increasing abstraction:
 
-- **Descriptive mode**: `solve(ocp; grid_size=100, ...)` — highest level, uses symbols and plain values (see [basic usage](@extref OptimalControl manual-solve))
-- **Explicit mode**: `solve(ocp; discretizer=disc, modeler=mod, solver=sol)` — uses strategy instances as keyword arguments, missing components are filled in automatically (see [explicit mode](@extref OptimalControl manual-solve-explicit))
+- **Descriptive mode**: `solve(ocp; grid_size=100, ...)` — highest level, uses symbols and plain values (see [basic usage](@extref OptimalControl solve-overview))
+- **Explicit mode**: `solve(ocp; discretizer=disc, modeler=mod, solver=sol)` — uses strategy instances as keyword arguments, missing components are filled in automatically (see [explicit mode](@extref OptimalControl solve-explicit-mode))
 - **Canonical mode**: `solve(ocp, init, disc, mod, solv)` — all components passed as positional arguments
 
 This tutorial goes one level below the canonical mode and exposes its elementary steps manually. This is useful when you want to:
@@ -50,7 +54,7 @@ We now perform the resolution step by step, using OptimalControl strategy instan
 
 ### Step 1: Build the initial guess
 
-First, we build an initial guess for the problem. Here we pass `nothing` to use the default initialization. For more options (constant values, time-dependent functions, warm start from a previous solution), see the [initial guess documentation](@extref OptimalControl manual-initial-guess) and the `@init` macro.
+First, we build an initial guess for the problem. Here we pass `nothing` to use the default initialization. For more options (constant values, time-dependent functions, warm start from a previous solution), see the [initial guess documentation](@extref OptimalControl solve-initial-guess) and the `@init` macro.
 
 ```@example main-nlp
 init = build_initial_guess(ocp, nothing)
@@ -80,7 +84,7 @@ nlp = nlp_model(built)
 nothing # hide
 ```
 
-The `nlp` is an `ADNLPModel` (from the NLPModels ecosystem) representing the discretized nonlinear programming problem. The full list of options for each strategy (`Collocation`, `ADNLP`, etc.) is described in [Strategy options](@extref OptimalControl manual-solve-strategy-options).
+The `nlp` is an `ADNLPModel` (from the NLPModels ecosystem) representing the discretized nonlinear programming problem. The full list of options for each strategy (`Collocation`, `ADNLP`, etc.) is described in [Strategy options](@extref OptimalControl solve-options).
 
 ### Step 4: Solve the NLP
 
@@ -115,7 +119,7 @@ nlp_sol_madnlp = madnlp(nlp; print_level=MadNLP.ERROR, tol=1e-8)
 nothing # hide
 ```
 
-Note that MadNLP can also be used via the OptimalControl wrapper `OptimalControl.MadNLP(...)`, just like `OptimalControl.Ipopt(...)` above. The full list of available solvers is given in the [explicit mode documentation](@extref OptimalControl manual-solve-explicit).
+Note that MadNLP can also be used via the OptimalControl wrapper `OptimalControl.MadNLP(...)`, just like `OptimalControl.Ipopt(...)` above. The full list of available solvers is given in the [explicit mode documentation](@extref OptimalControl solve-explicit-mode).
 
 ### Step 5: Build the OCP solution
 
@@ -123,7 +127,9 @@ Finally, we build the optimal control solution from the NLP solution and plot it
 
 ```@example main-nlp
 sol = ocp_solution(built, nlp_sol, modeler)
-plot(sol)
+plt = plot(sol)
+Main.gallery_thumbnail(plt, "nlp") # hide
+plt # hide
 ```
 
 ## Canonical solve
@@ -135,14 +141,14 @@ sol = solve(ocp, init, discretizer, modeler, solver; display=false)
 plot(sol)
 ```
 
-This is the **canonical mode** of `solve` (Layer 3): all components are fully specified and passed as positional arguments — no defaults, no auto-completion. The two higher-level modes sit above this:
+This is the **canonical mode** of `solve`: all components are fully specified and passed as positional arguments — no defaults, no auto-completion. The two higher-level modes sit above this:
 
-- **Explicit mode** — pass strategy instances as keyword arguments; missing components are resolved automatically: `solve(ocp; discretizer=disc, modeler=mod, solver=sol)`. See [explicit mode](@extref OptimalControl manual-solve-explicit).
-- **Descriptive mode** — pass plain values and symbols; everything is built internally: `solve(ocp; grid_size=100, tol=1e-8)`. See [basic usage](@extref OptimalControl manual-solve).
+- **Explicit mode** — pass strategy instances as keyword arguments; missing components are resolved automatically: `solve(ocp; discretizer=disc, modeler=mod, solver=sol)`. See [explicit mode](@extref OptimalControl solve-explicit-mode).
+- **Descriptive mode** — pass plain values and symbols; everything is built internally: `solve(ocp; grid_size=100, tol=1e-8)`. See [basic usage](@extref OptimalControl solve-overview).
 
 ## Initial guess and warm start
 
-For a detailed presentation of all the ways to build an initial guess — constant values, time-dependent functions, warm start from a previous solution, or using the `@init` macro — see the [initial guess documentation](@extref OptimalControl manual-initial-guess).
+For a detailed presentation of all the ways to build an initial guess — constant values, time-dependent functions, warm start from a previous solution, or using the `@init` macro — see the [initial guess documentation](@extref OptimalControl solve-initial-guess).
 
 In the step-by-step approach, the initial guess is passed to `nlp_model` via `build_initial_guess`. In canonical mode, it is passed as a positional argument:
 
