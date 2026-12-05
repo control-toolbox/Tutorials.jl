@@ -426,3 +426,16 @@ mjx-container svg path {
   color: var(--vp-c-text-2);
   white-space: nowrap;
 }
+
+/* ── Dark mode, as on the OptimalControl.jl site ──────────────────────────────
+   The navbar logo is a single <img>: recoloured by a filter. The figures of the pages
+   (Plots output, rendered on white with an empty alt) are inverted onto the dark surface:
+   invert(a) maps white to 255·(1−a), a = 1 − 27/255 ≈ 0.894 lands on #1b1b1f, and
+   hue-rotate(180deg) turns the coloured marks back toward their hue. The gallery
+   thumbnails get the same treatment. The hero of the home page swaps an exact
+   light/dark SVG pair instead. */
+.dark .VPNavBarTitle .VPImage,
+.dark .vp-doc img[alt=""],
+.dark .tuto-card-thumb {
+  filter: invert(0.894) hue-rotate(180deg);
+}
