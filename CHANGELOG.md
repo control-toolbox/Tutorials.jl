@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A home page with a hero, as on the OptimalControl.jl site: its logo, a tagline, and a
+  card per section; figures, thumbnails and the navbar logo follow the dark mode.
 - A gallery of the tutorials on the home page, by section, with a thumbnail of each
   page saved at build time, and a line of facts under the title of each tutorial
   (`docs/src/components/tutorials.ts`, same mechanism as the OptimalControl.jl gallery).
@@ -22,9 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Discretisation** rewritten: the order of each scheme is measured against a reference
   solution computed by shooting (cost, state, control, costate), the cost of a digit in
-  unknowns of the NLP, and the collapse of the orders on the Goddard problem.
-- **Free times**: the three pages are merged into one, `tutorial-free-times.md`, checked
-  against the exact solution; the old URLs redirect to its sections.
+  unknowns of the NLP, and the collapse of the orders on the Goddard problem; the costate offset is
+  linked to its upstream issues (CTDirect.jl#640, #659, CTModels.jl#518).
+- **Free times**: the three pages are merged into one, `tutorial-free-times.md`, with a tab
+  per case, checked against the exact solution; the old URLs redirect to its sections.
 - **LQR**: checked against the Riccati equation; the matrix form no longer needs
   `backend=:default`.
 - Sidebar regrouped: Modelling, Direct methods, Indirect methods, Applications.
