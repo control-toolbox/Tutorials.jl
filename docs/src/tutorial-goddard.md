@@ -2,7 +2,11 @@
 Draft = false
 ```
 
-# [Direct and indirect methods for the Goddard problem](@id tutorial-goddard)
+# [Goddard: direct, then indirect](@id tutorial-goddard)
+
+```@raw html
+<TutorialFacts id="goddard" />
+```
 
 ## Introduction
 
@@ -36,10 +40,12 @@ and subject to the control constraint $u(t) \in [0,1]$ and the state constraint 
 We import the [OptimalControl.jl](https://control-toolbox.org/OptimalControl.jl) package to define the optimal control problem and [NLPModelsIpopt.jl](https://jso.dev/NLPModelsIpopt.jl) to solve it. We import the [Plots.jl](https://docs.juliaplots.org) package to plot the solution. The [OrdinaryDiffEq.jl](https://docs.sciml.ai/OrdinaryDiffEq) package is used to define the shooting function for the indirect method and the [MINPACK.jl](https://github.com/sglyon/MINPACK.jl) package permits to solve the shooting equation.
 
 ```@example main-goddard
+using BenchmarkTools  # to time the solvers of the shooting equation
 using OptimalControl  # to define the optimal control problem and more
 using NLPModelsIpopt  # to solve the problem via a direct method
 using OrdinaryDiffEq  # to get the Flow function from OptimalControl
 using MINPACK         # NLE solver: use to solve the shooting equation
+using NonlinearSolve  # another NLE solver
 using Plots           # to plot the solution
 ```
 
@@ -175,7 +181,7 @@ as well as the associated multiplier for the *order one* state constraint on the
 
     which is the reason why we use the `@Lie` macro to compute Poisson brackets below.
 
-With the help of differential geometry primitives, these expressions are straightforwardly translated into Julia code. For more details on the differential geometry tools, see [Differential geometry tools](@extref OptimalControl manual-differential-geometry). For a simpler example involving a minimal order singular arc, see [Singular control](@extref OptimalControl example-singular-control).
+With the help of differential geometry primitives, these expressions are straightforwardly translated into Julia code. For more details on the differential geometry tools, see [Differential geometry tools](@extref OptimalControl geometry-overview). For a simpler example involving a minimal order singular arc, see [Singular control](@extref OptimalControl examples-singular-control).
 
 ```@example main-goddard
 # Controls
@@ -262,29 +268,49 @@ We aggregate the data to define the initial guess vector.
 ξ_guess = [p0..., t1, t2, t3, tf] # initial guess
 ```
 
+### NonlinearSolve.jl
+
+We solve the shooting equation with [NonlinearSolve.jl](https://docs.sciml.ai/NonlinearSolve). Let us define the problem.
+
+```@example main-goddard
+shoot!(s, ξ, _) = shoot!(s, ξ[1:3], ξ[4], ξ[5], ξ[6], ξ[7])
+prob = NonlinearProblem(shoot!, ξ_guess)
+nothing # hide
+```
+
+Now, let us solve the problem and retrieve the initial costate and times.
+
+```@example main-goddard
+# resolution of S(ξ) = 0
+sciml_sol = solve(prob; show_trace=Val(true))
+
+# we retrieve the costate solution together with the times
+ξ = sciml_sol.u
+p0, t1, t2, t3, tf = ξ[1:3], ξ[4:end]...
+
+println("\nNonlinearSolve results:")
+println("p0 = ", p0)
+println("t1 = ", t1)
+println("t2 = ", t2)
+println("t3 = ", t3)
+println("tf = ", tf)
+
+# Norm of the shooting function at solution
+s = similar(p0, 7)
+shoot!(s, p0, t1, t2, t3, tf)
+println("\nNorm of the shooting function: ‖s‖ = ", norm(s), "\n")
+@assert norm(s) < 1e-6 "Indirect shooting failed for NonlinearSolve"
+```
+
 ### MINPACK.jl
 
-We can use the [MINPACK.jl](https://github.com/sglyon/MINPACK.jl) package to solve the shooting equation. To compute the Jacobian of the shooting function we use the [DifferentiationInterface.jl](https://juliadiff.org/DifferentiationInterface.jl/DifferentiationInterface) package with [ForwardDiff.jl](https://juliadiff.org/ForwardDiff.jl) backend.
+[MINPACK.jl](https://github.com/sglyon/MINPACK.jl) wraps the Fortran solver `hybrj`, which takes the Jacobian of the shooting function. To compute the Jacobian of the shooting function we use the [DifferentiationInterface.jl](https://juliadiff.org/DifferentiationInterface.jl/DifferentiationInterface) package with [ForwardDiff.jl](https://juliadiff.org/ForwardDiff.jl) backend.
 
-```@setup main-goddard
-using NonlinearSolve  # interface to NLE solvers
-struct MYSOL
-    x::Vector{Float64}
-end
-function fsolve(f, j, x; kwargs...)
-    try
-        MINPACK.fsolve(f, j, x; kwargs...)
-    catch e
-        println("Error using MINPACK")
-        println(e)
-        println("hybrj not supported. Replaced by NonlinearSolve even if it is not visible on the doc.")
-        nle! = (s, ξ, _) -> f(s, ξ)
-        prob = NonlinearProblem(nle!, x)
-        sol = solve(prob; show_trace=Val(true))
-        return MYSOL(sol.u)
-    end
-end
-```
+!!! warning "MINPACK on Apple silicon"
+
+    `fsolve` with a Jacobian passes Julia closures to C, which Julia does not support on
+    the `aarch64` architecture: on an Apple silicon Mac, the call below throws
+    `cfunction: closures are not supported on this platform`. Use NonlinearSolve there.
 
 ```@example main-goddard
 using DifferentiationInterface
@@ -328,40 +354,6 @@ println("\nNorm of the shooting function: ‖s‖ = ", norm(s), "\n")
 @assert norm(s) < 1e-6 "Indirect shooting failed for MINPACK"
 ```
 
-### NonlinearSolve.jl
-
-Alternatively, we can use the [NonlinearSolve.jl](https://docs.sciml.ai/NonlinearSolve) package to solve the shooting equation. The code is similar, but we use the `solve` function instead of `fsolve`. Let us define the problem.
-
-```@example main-goddard
-shoot!(s, ξ, λ) = shoot!(s, ξ[1:3], ξ[4], ξ[5], ξ[6], ξ[7])
-prob = NonlinearProblem(shoot!, ξ_guess)
-nothing # hide
-```
-
-Now, let us solve the problem and retrieve the initial costate and times.
-
-```@example main-goddard
-# resolution of S(ξ) = 0
-sciml_sol = solve(prob; show_trace=Val(true))
-
-# we retrieve the costate solution together with the times
-ξ = sciml_sol.u
-p0, t1, t2, t3, tf = ξ[1:3], ξ[4:end]...
-
-println("\nNonlinearSolve results:")
-println("p0 = ", p0)
-println("t1 = ", t1)
-println("t2 = ", t2)
-println("t3 = ", t3)
-println("tf = ", tf)
-
-# Norm of the shooting function at solution
-s = similar(p0, 7)
-shoot!(s, p0, t1, t2, t3, tf)
-println("\nNorm of the shooting function: ‖s‖ = ", norm(s), "\n")
-@assert norm(s) < 1e-6 "Indirect shooting failed for NonlinearSolve"
-```
-
 ### Comparison of the two solvers
 
 Let us compare the results obtained by the two solvers.
@@ -375,31 +367,27 @@ println("MINPACK solution: ξ = ", ξ_minpack)
 println("SciML solution:   ξ = ", ξ_sciml)
 println("Difference:       Δξ = ", ξ_minpack - ξ_sciml)
 println("Relative error:   ‖Δξ‖/‖ξ‖ = ", norm(ξ_minpack - ξ_sciml) / norm(ξ_minpack))
+t_minpack = @belapsed fsolve(shoot!, jshoot!, ξ_guess; tol=1e-8, show_trace=false)
+println("MINPACK (hybrj):  ", round(1e3 * t_minpack; digits=2), " ms")
 ```
 
-### Benchmarking
+### Timing
 
-The results found for by the two solvers are extremely close, so now, lets benchmark these two resolutions to compare their performances.
+The default algorithm of NonlinearSolve and its plain Newton method, often the fastest on
+a small system, timed with BenchmarkTools (MINPACK takes, on the same system, the time
+printed at the end of the comparison above):
 
 ```@example main-goddard
-using BenchmarkTools
+tol = (abstol=1e-8, reltol=1e-8)
+timings = [
+    "NonlinearSolve, default" => @belapsed(solve(prob; tol...)),
+    "NonlinearSolve, Newton–Raphson" =>
+        @belapsed(solve(prob, SimpleNewtonRaphson(); tol...)),
+]
+for (name, t) in timings
+    println(rpad(name, 32), round(1e3 * t; digits=2), " ms")
+end
 ```
-
-```@example main-goddard
-@benchmark fsolve(shoot!, jshoot!, ξ_guess; tol=1e-8, show_trace=false) #MINPACK
-```
-
-```@example main-goddard
-@benchmark solve(prob; abstol=1e-8, reltol=1e-8, show_trace=Val(false)) # NonlinearSolve
-```
-
-According to the NonlinearSolve documentation, for small nonlinear systems, it could be faster to use the [`SimpleNewtonRaphson()` descent algorithm](https://docs.sciml.ai/NonlinearSolve/stable/tutorials/code_optimization/).
-
-```@example main-goddard
-@benchmark solve(prob, SimpleNewtonRaphson(); abstol=1e-8, reltol=1e-8, show_trace=Val(false)) # NonlinearSolve
-```
-
-There exist different alternatives to solve the shooting equation, as shown in the benchmarks above.
 
 ## [Plot of the solution](@id tutorial-goddard-plot)
 
@@ -410,6 +398,8 @@ f = f1 * (t1, fs) * (t2, fb) * (t3, f0) # concatenation of the flows
 indirect_sol = f((t0, tf), x0, p0; variable=tf) # compute the solution: state, costate, control...
 
 plot!(plt, indirect_sol; label="indirect", color=2)
+Main.gallery_thumbnail(plt, "goddard") # hide
+plt # hide
 ```
 
 ::: details Numerical comparison between direct and indirect solutions (click to unfold and get the code)

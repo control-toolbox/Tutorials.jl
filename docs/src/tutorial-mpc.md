@@ -2,7 +2,11 @@
 Draft = false
 ```
 
-# [Navigation problem, MPC approach](@id tutorial-mpc)
+# [Model predictive control: a ship in a current](@id tutorial-mpc)
+
+```@raw html
+<TutorialFacts id="mpc" />
+```
 
 We consider a ship in a constant current $w=(w_x,w_y)$, where $\|w\|<1$. The [heading angle](https://en.wikipedia.org/wiki/Heading) is controlled, leading to the following differential equations:
 
@@ -154,7 +158,7 @@ plot_current!(plt)
 ## OptimalControl solver
 
 ```@example main-mpc
-function solve(t0, x0, y0, θ0, xf, yf, θf, w; 
+function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w; 
     grid_size=300, tol=1e-8, max_iter=500, print_level=4, display=true, scheme=:euler)
 
     # Definition of the problem
@@ -190,7 +194,7 @@ function solve(t0, x0, y0, θ0, xf, yf, θf, w;
     end
 
     # Resolution
-    sol = OptimalControl.solve(ocp; 
+    sol = solve(ocp; 
         init=init,
         grid_size=grid_size, 
         tol=tol, 
@@ -209,7 +213,7 @@ function solve(t0, x0, y0, θ0, xf, yf, θf, w;
     u = control(sol)
     tf = variable(sol)
     
-    return t, x, y, θ, u, tf, iterations(sol), sol.solver_infos.constraints_violation
+    return t, x, y, θ, u, tf, iterations(sol), constraints_violation(sol)
     
 end
 nothing # hide
@@ -221,7 +225,8 @@ We consider a constant current, and we solve a first time the problem. The curre
 
 ```@example main-mpc
 # Resolution
-t, x, y, θ, u, tf, iter, cons = solve(t0, x0, y0, θ0, xf, yf, θf, current(x0, y0); display=false);
+t, x, y, θ, u, tf, iter, cons = solve_navigation(t0, x0, y0, θ0, xf, yf, θf,
+                                                current(x0, y0); display=false)
 
 println("Iterations: ", iter)
 println("Constraints violation: ", cons)
@@ -295,6 +300,7 @@ nothing # hide
 
 ```@example main-mpc
 # Realistic trajectory
+tf_open, u_open = tf, u   # the first plan, kept for the animation below
 t, x, y, θ = realistic_trajectory(tf, t0, x0, y0, θ0, u, current)
 
 # Displaying the trajectory
@@ -363,7 +369,8 @@ function MPC(t0, x0, y0, θ0, xf, yf, θf, current)
         w = current(x1, y1)
 
         # Solve the problem
-        t, x, y, θ, u, tf, iter, cons = solve(t1, x1, y1, θ1, xf, yf, θf, w; grid_size=P, display=false);
+        t, x, y, θ, u, tf, iter, cons = solve_navigation(t1, x1, y1, θ1, xf, yf, θf, w;
+                                                        grid_size=P, display=false)
 
         # Calculate the next time
         if (t1 + Δt < tf)
@@ -373,8 +380,10 @@ function MPC(t0, x0, y0, θ0, xf, yf, θf, current)
             stop = true
         end
 
-        # Store the data: the current initial time, the next time, the control
-        push!(data, (t2, t1, x(t1), y(t1), θ(t1), u, tf))
+        # Store the data: the current initial time, the next time, the control,
+        # and the plan computed at t1 (for the animation below)
+        τ = range(t1, tf, 100)
+        push!(data, (t2, t1, x(t1), y(t1), θ(t1), u, tf, x.(τ), y.(τ)))
 
         # Update the parameters of the MPC method: simulate reality
         t, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
@@ -436,7 +445,7 @@ plt_u = plot(xlabel="t", ylabel="u")
 
 for d ∈ data
 
-    t2, t1, x1, y1, θ1, u, tf = d
+    t2, t1, x1, y1, θ1, u, tf = d[1:7]
 
     # Calculate the actual trajectory
     t, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
@@ -452,16 +461,46 @@ end
 
 # last point
 d = data[end]
-t2, t1, x1, y1, θ1, u, tf = d
+t2, t1, x1, y1, θ1, u, tf = d[1:7]
 t, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
 plot_state!(plt_q, x(tf), y(tf), θ(tf); color=3)
 
 #
-plot(plt_q, plt_u; 
-    layout=(1, 2), 
+plt_mpc = plot(plt_q, plt_u;
+    layout=(1, 2),
     size=(1200, 600),
-    leftmargin=5mm, 
+    leftmargin=5mm,
     bottommargin=5mm,
-    plot_title="Simulation with Current Model"
+    plot_title="MPC with the current model",
 )
+Main.gallery_thumbnail(plt_q, "mpc") # hide
+plt_mpc # hide
+```
+
+## Animation
+
+The animation replays the closed loop. At each replanning point, the ship computes a new
+plan (dashed) with the current it measures there, assumed constant; it follows that plan
+for $\Delta t$, while the real current pushes it off; then it plans again. The dotted path
+is the open loop of the previous section: the first plan, followed to the end.
+
+```@example main-mpc
+steps = map(data) do d
+    t2, t1, x1, y1, θ1, u, tf, px, py = d
+    t, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
+    τ = range(t1, t2, 40)
+    (t1=t1, t2=t2, t=collect(τ), x=x.(τ), y=y.(τ), th=θ.(τ), px=px, py=py)
+end
+pts = [(a, b) for a in range(-1.5, 5.5, 8) for b in range(-0.5, 7.5, 9)]
+w = [current(a, b) for (a, b) in pts]
+t_ol, x_ol, y_ol, _ = realistic_trajectory(tf_open, t0, x0, y0, θ0, u_open, current)
+τ_ol = range(t0, tf_open, 200)
+Main.animation("ship";  # hide
+    alt="A ship steered by model predictive control from the origin to the target " * # hide
+        "in a current that depends on the position: at each replanning point it " * # hide
+        "computes a new plan, follows it for one time unit, drifts, and plans " * # hide
+        "again, ending close to the target, unlike the open loop.", # hide
+    xlim=[-2, 6], ylim=[-1, 8], start=[x0, y0, θ0], target=[xf, yf, θf], # hide
+    current=(x=first.(pts), y=last.(pts), wx=first.(w), wy=last.(w)), # hide
+    open=(x=x_ol.(τ_ol), y=y_ol.(τ_ol)), steps=steps) # hide
 ```
