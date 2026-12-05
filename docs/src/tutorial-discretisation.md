@@ -195,11 +195,12 @@ Every scheme reaches its order, on the cost and on the state. The two Gauss–Le
 schemes hit the floor of the floating-point arithmetic early: on 40 steps, the order-6
 scheme already gives the cost to 13 digits.
 
-### The control and the costate converge more slowly
+### The control and the costate, as returned
 
 The control and the costate returned by `control(sol)` and `costate(sol)` are another
 matter. The costate is built from the multipliers of the discretised dynamics, one per
-step; the control from the values of the NLP, at the grid points or at the stages.
+step; the control from the values of the NLP, at the grid points or at the stages. Here
+they are measured as a user would use them: evaluated at a time, against the reference.
 
 ```@example disc
 println(rpad("scheme", 18), "expected   control   costate")
@@ -207,14 +208,6 @@ for s in schemes
     @printf("%-18s %5d   %7.2f   %7.2f\n",
             s, expected[s], order(s, :control), order(s, :costate))
 end
-```
-
-```@example disc
-for s in schemes                                                     # hide
-    @assert order(s, :costate) < 1.5 "costate, $s"                  # hide
-    @assert order(s, :control) < 2.5 "control, $s"                  # hide
-end                                                                  # hide
-nothing                                                              # hide
 ```
 
 ```@example disc
@@ -226,10 +219,21 @@ plot(convergence_plot(:control; title="control, max at mid-steps",
      ylims=(1e-7, 1), yticks=10.0 .^ (-7:0), margin=4Plots.mm)
 ```
 
-Whatever the scheme, the costate converges at order 1 and the control at order 2 at best.
-The high order of a scheme is an order on the state and on the cost; to get the costate
-or the control to many digits, refine the grid, or use the direct solution only as the
-initial guess of an indirect method, as in the [Goddard](@ref tutorial-goddard) tutorial.
+Measured this way, the costate converges at order 1 and the control at order 2 at best,
+whatever the scheme. This says more about *where* the values are placed in time than
+about their accuracy: a multiplier of a step approximates the costate inside the step
+(at $t_i + h/2$, or at $t_{i+1}$ for the Gauss–Legendre schemes), while `costate(sol)`
+reports it at $t_i$, an offset of order $h$. Placing the costate and the control where
+each scheme defines them is open work:
+[CTDirect.jl#640](https://github.com/control-toolbox/CTDirect.jl/issues/640) for the time
+stamps of the costate,
+[CTDirect.jl#659](https://github.com/control-toolbox/CTDirect.jl/issues/659) for the
+reconstruction of the control, and
+[CTModels.jl#518](https://github.com/control-toolbox/CTModels.jl/issues/518) for an
+evaluation that keeps the order of the scheme. The table above will change with them.
+Until then, use the direct solution for the state and the cost, and as the initial guess
+of an indirect method when the costate is needed to many digits, as in the
+[Goddard](@ref tutorial-goddard) tutorial.
 
 ## What a digit costs
 
@@ -360,8 +364,8 @@ default.
   coarse grid.
 - **Bang–bang or singular arcs, state constraints**: `:midpoint`, on a finer grid; a higher
   order buys nothing, and the trapezoidal rule may make the control oscillate.
-- **Costate or control to many digits**: refine the grid, or switch to an indirect method
-  started from the direct solution.
+- **Costate or control to many digits**: for now, an indirect method started from the
+  direct solution (see the issues cited above).
 
 :::
 
