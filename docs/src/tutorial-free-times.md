@@ -39,11 +39,13 @@ The maximum principle gives a bang–bang control, $u = \operatorname{sign}(p_2)
 solution accelerates fully for half of the time, then brakes fully. With $t_0 = 0$:
 
 ```math
-u(t) = \begin{cases} +1, & t \in [0, 1), \\ -1, & t \in [1, 2], \end{cases}
+u(t) = \begin{cases} +1 & \text{on } [0, 1), \\ -1 & \text{on } [1, 2], \end{cases}
+```
+
+```math
+x_1(t) = \begin{cases} \tfrac12 t^2 & \text{on } [0, 1), \\ 1 - \tfrac12 (2 - t)^2 & \text{on } [1, 2], \end{cases}
 \qquad
-x_1(t) = \begin{cases} \tfrac12 t^2, & t \in [0, 1), \\ 1 - \tfrac12 (2 - t)^2, & t \in [1, 2], \end{cases}
-\qquad
-x_2(t) = \begin{cases} t, \\ 2 - t, \end{cases}
+x_2(t) = \begin{cases} t & \text{on } [0, 1), \\ 2 - t & \text{on } [1, 2], \end{cases}
 ```
 
 with the switching time $t_1 = 1$, the final time $t_f = 2$, and, in the normal case
@@ -58,13 +60,9 @@ nothing # hide
 
 ## The three cases
 
-The three formulations differ only by the variable and the criterion; each tab declares
-one, solves it by direct transcription and checks it against the exact solution. The
-tabs run in order: the second one compares its solution with the first.
-
-:::tabs key:free-times
-
-== Free final time
+The three formulations differ only by the variable and the criterion; each section
+declares one, solves it by direct transcription and checks it against the exact solution.
+The sections run in order: the second one compares its solution with the first.
 
 ### [Free final time](@id tutorial-free-times-final)
 
@@ -109,12 +107,10 @@ nothing                                                            # hide
 ```
 
 ```@example free-times
-plt_f = plot(sol_f; label="direct", size=(800, 600))
+plt_f = plot(sol_f; label="direct", size=(800, 800))
 Main.gallery_thumbnail(plt_f, "free-times") # hide
 plt_f # hide
 ```
-
-== Free initial time
 
 ### [Free initial time](@id tutorial-free-times-initial)
 
@@ -162,8 +158,6 @@ The condition of a free time moves with it: here it is on the Hamiltonian at the
 **initial** time, $H(t_0) = 1$; the shooting function [below](@ref "Indirect shooting with a free final time")
 is otherwise unchanged.
 
-== Both free
-
 ### [Free initial and final times](@id tutorial-free-times-final-initial)
 
 With both times free, the variable has two components. The duration $t_f - t_0$ is still
@@ -199,8 +193,6 @@ nothing                                                  # hide
 To start as late as possible, the transfer ends at the latest allowed time, $t_f = 10$,
 and starts 2 time units before. Without the bound on $t_f$ the problem would have no
 solution: the interval could slide to infinity.
-
-:::
 
 ## The three solutions on one clock
 

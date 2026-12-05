@@ -41,7 +41,7 @@ is the final time:
 ```@example lqr
 using OptimalControl   # model and solve
 using NLPModelsIpopt   # NLP solver
-using OrdinaryDiffEq   # to integrate the Riccati equation
+using OrdinaryDiffEq   # the integrator of the Riccati flow
 using Plots
 using Printf
 
@@ -114,17 +114,29 @@ where the symmetric matrix $S$ solves the Riccati equation backward from the fin
 ```
 
 and the optimal cost is $J = \frac12\, x_0^\top S(0)\, x_0$. Integrating this matrix ODE with
-a tight tolerance gives the exact cost, to compare with the cost of the direct method:
+a tight tolerance gives the exact cost, to compare with the cost of the direct method.
+
+A matrix ODE is a vector field like any other, so `Flow` integrates it: the same constructor
+that builds the Hamiltonian flow of an optimal control problem (see the
+[Flows overview](@extref OptimalControl flows-overview)) accepts a `VectorField`. It is
+what one would otherwise hand to `ODEProblem` and `solve` from OrdinaryDiffEq. The flow is
+called like a function. At a point, `riccati_flow(tf, S, 0.0)` returns the matrix at time
+zero from `S` at time `tf`; on a time span, `riccati_flow((tf, 0.0), S)` returns a
+trajectory that can be read at any time, `Spath(t)`. The final condition is a zero matrix,
+and a flow integrates backward as readily as forward:
 
 ```@example lqr
-function riccati(tf)
-    rhs(S, _, t) = -(A' * S + S * A - S * B * B' * S / R + Q)
-    ode = ODEProblem(rhs, zeros(2, 2), (tf, 0.0))   # backward in time
-    return solve(ode, Tsit5(); abstol=1e-12, reltol=1e-12)
-end
+rhs(t, S) = -(A' * S + S * A - S * B * B' * S / R + Q)
+riccati_flow = Flow(VectorField(rhs; is_autonomous=false);
+                    alg=Tsit5(), abstol=1e-12, reltol=1e-12)
+
+riccati(tf) = riccati_flow(tf, zeros(2, 2), 0.0)                # S(0)
+riccati_path(tf) = riccati_flow((tf, 0.0), zeros(2, 2))         # S(t) on [0, tf]
+nothing # hide
+```
 
 for (tf, sol) in zip(tfs, solutions)
-    S0 = riccati(tf).u[end]
+    S0 = riccati(tf)
     J★ = x0' * S0 * x0 / 2
     @printf("tf = %2d   direct: %.8f   Riccati: %.8f   error: %.1e\n",
             tf, objective(sol), J★, abs(objective(sol) - J★))
@@ -133,7 +145,7 @@ end
 
 ```@example lqr
 for (tf, sol) in zip(tfs, solutions)                              # hide
-    S0 = riccati(tf).u[end]                                       # hide
+    S0 = riccati(tf)                                       # hide
     @assert isapprox(objective(sol), x0' * S0 * x0 / 2; rtol=1e-4) # hide
 end                                                               # hide
 nothing                                                           # hide
@@ -147,7 +159,7 @@ itself matches the feedback law along the computed trajectory:
 ```@example lqr
 tf = 5
 sol = solutions[2]
-S = riccati(tf)
+S = riccati_path(tf)
 T = time_grid(sol)
 u_feedback = [-(B' * S(t) * state(sol)(t)) / R for t in T]
 
@@ -165,7 +177,7 @@ this is the LQ regulator of the infinite horizon, which drives the state to the 
 
 ```@example lqr
 for tf in tfs
-    S0 = riccati(tf).u[end]
+    S0 = riccati(tf)
     @printf("tf = %2d   S(0) = [%.6f %.6f; %.6f %.6f]\n", tf, S0...)
 end
 ```
