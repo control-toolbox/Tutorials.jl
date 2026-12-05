@@ -18,11 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   free-times tutorial; the rockets and the cart-pole use it too.
 - `docs/build-pages.sh`, to build each page alone with the others in draft mode.
 
-### Fixed
-
-- `docs/make.jl` loads the packages of the pages before `makedocs`: a `using` that had to
-  precompile inside a page blocked on Documenter's output capture and hung the build.
-
 ### Changed
 
 - **Discretisation** rewritten: the order of each scheme is measured against a reference
@@ -55,3 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   local `solve` method of the MPC page (renamed `solve_navigation`).
 - Unused documentation dependencies `LiveServer` and `Suppressor`, and the `TagBot`
   workflow: the package is not registered, tags come from `release.yml`.
+
+### Fixed
+
+- `docs/make.jl` loads the packages of the pages before `makedocs`: a `using` that had to
+  precompile inside a page blocked on Documenter's output capture and hung the build.
