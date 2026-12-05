@@ -64,5 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `Release` workflow no longer fails on a push to `main` that touches the changelog
+  while it has no `## [X.Y.Z]` section yet: with nothing to release, the job succeeds.
 - `docs/make.jl` sets `GKSwstype=100`: a figure saved before any figure was shown made GR
   start its viewer and wait for it, and the local build hung.
