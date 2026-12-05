@@ -17,8 +17,9 @@
 # that report a problem (an error, a warning, a block that failed to run). The site of the
 # last build is in docs/build/1, as after `julia --project=docs docs/make.jl`.
 #
-# The script puts pages in draft by editing them in place, and restores every page on exit,
-# whatever happens (a failure, Ctrl-C). It does not use git: uncommitted changes are kept. `docs/build-pages/` is git-ignored.
+# The script puts pages in draft by adding a `Draft = true` `@meta` block at their top, and
+# removes that block on exit, whatever happens (a failure, Ctrl-C). It only removes what it
+# added, so a page edited while a build runs keeps its edits. `docs/build-pages/` is git-ignored.
 
 set -euo pipefail
 
@@ -26,13 +27,24 @@ DOCS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$DOCS_DIR")"
 SRC="$DOCS_DIR/src"
 OUT="$DOCS_DIR/build-pages"
-BACKUP="$(mktemp -d)"
 
 source "$DOCS_DIR/local-setup.sh"
 
-cp -R "$SRC/." "$BACKUP/"
-restore() { cp -R "$BACKUP/." "$SRC/"; rm -rf "$BACKUP"; }
-trap restore EXIT
+DRAFT_HEADER='```@meta
+Draft = true
+```'
+to_draft() { # a Draft = true block, then a blank line, at the top of the page
+    { printf '%s\n\n' "$DRAFT_HEADER"; cat "$1"; } > "$1.tmp" && mv "$1.tmp" "$1"
+}
+from_draft() { # remove the block added by to_draft, and nothing else
+    local f
+    for f in "$SRC"/*.md; do
+        if [ "$(head -n 3 "$f")" = "$DRAFT_HEADER" ]; then
+            tail -n +5 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        fi
+    done
+}
+trap from_draft EXIT
 
 if [ "${1:-}" = "--check" ]; then
     cd "$REPO_DIR"
@@ -53,10 +65,10 @@ mkdir -p "$OUT"
 cd "$REPO_DIR"
 local_minpack
 for page in "${PAGES[@]}"; do
-    cp -R "$BACKUP/." "$SRC/"
+    from_draft
     for f in "$SRC"/*.md; do
         [ "$(basename "$f")" = "$page" ] && continue
-        printf '```@meta\nDraft = true\n```\n\n' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        to_draft "$f"
     done
     log="$OUT/${page%.md}.log"
     start=$(date +%s)

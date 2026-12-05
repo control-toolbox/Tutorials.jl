@@ -237,7 +237,7 @@ Main.animation("rockets";  # hide
              for i in reverse(indices)]) # hide
 ```
 
-## Keeping the warm start: Ipopt options
+## [Keeping the warm start: Ipopt options](@id tutorial-continuation-warm-start)
 
 `init=sol` hands Ipopt a good starting point, but the defaults of an interior-point method
 are tuned for a cold start: the first barrier parameter `mu_init` is large (0.1), which

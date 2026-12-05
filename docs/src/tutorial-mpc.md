@@ -51,18 +51,11 @@ xf = 4.
 yf = 7.
 θf = -π/2
 
-# Current model: combines a constant base current with a position-dependent perturbation.
-# The parameter ε controls the magnitude of the spatial variation, while the base 
-# current w = [0.6, 0.4] represents the mean flow direction.
+# Current model: a current of constant strength 0.72 whose direction turns as the ship goes
+# north, from the mean direction (0.6, 0.4) at y = 0 by up to 0.6 rad at y = 8.
 function current(x, y) # current as a function of position
-    ε = 1e-1
-    w = [ 0.6, 0.4 ]
-    δw = ε * [ y, -x ] / sqrt(1+x^2+y^2)
-    w = w + δw
-    if (w[1]^2 + w[2]^2 >= 1)
-        error("|w| >= 1")
-    end
-    return w
+    α = atan(0.4, 0.6) + 0.6 * y / 8
+    return 0.72 * [cos(α), sin(α)]
 end
 nothing # hide
 ```
@@ -131,7 +124,7 @@ nothing # hide
 plt = plot(
     xlims=(-2, 6), 
     ylims=(-1, 8), 
-    size=(600, 600), 
+    size=(400, 400), 
     aspect_ratio=1, 
     xlabel="x", 
     ylabel="y", 
@@ -149,8 +142,9 @@ plot_current!(plt)
 ## OptimalControl solver
 
 ```@example main-mpc
-function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w; 
-    grid_size=300, tol=1e-8, max_iter=500, print_level=4, display=true, scheme=:euler)
+function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w;
+    plan=nothing, grid_size=300, tol=1e-8, max_iter=500, print_level=4, display=true,
+    scheme=:euler, options...)
 
     # Definition of the problem
     ocp = @def begin
@@ -160,6 +154,7 @@ function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w;
         q = (x, y, θ) ∈ R³, state
         u ∈ R, control
 
+        tf ≥ t0 + 1e-2   # a positive duration, also near the target
         -1 ≤ u(t) ≤ 1
         -2 ≤ x(t) ≤ 4.25
         -2 ≤ y(t) ≤ 8
@@ -176,12 +171,21 @@ function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w;
 
     end
 
-    # Initialization
-    tf_init = 1.5*norm([xf, yf]-[x0, y0])
-    init = @init ocp begin
-        tf := tf_init
-        q(t) := [ x0, y0, θ0 ] * (tf_init-t)/(tf_init-t0) + [xf, yf, θf] * (t-t0)/(tf_init-t0)
-        u(t) := (θf - θ0) / (tf_init-t0)
+    # Initialization: the previous plan if there is one (warm start), otherwise a straight
+    # line from the initial to the final state
+    if isnothing(plan)
+        tf_init = t0 + 1.5*norm([xf, yf]-[x0, y0])
+        init = @init ocp begin
+            tf := tf_init
+            q(t) := [ x0, y0, θ0 ] * (tf_init-t)/(tf_init-t0) + [xf, yf, θf] * (t-t0)/(tf_init-t0)
+            u(t) := (θf - θ0) / (tf_init-t0)
+        end
+    else
+        init = @init ocp begin
+            tf := plan.tf
+            q(t) := [plan.x(t), plan.y(t), plan.θ(t)]
+            u(t) := plan.u(t)
+        end
     end
 
     # Resolution
@@ -193,6 +197,7 @@ function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w;
         print_level=print_level, 
         display=display, 
         scheme=scheme,
+        options...,
     )
 
     # Retrieval of useful data
@@ -204,8 +209,8 @@ function solve_navigation(t0, x0, y0, θ0, xf, yf, θf, w;
     u = control(sol)
     tf = variable(sol)
     
-    return t, x, y, θ, u, tf, iterations(sol), constraints_violation(sol)
-    
+    return t, x, y, θ, u, tf, iterations(sol), constraints_violation(sol), successful(sol)
+
 end
 nothing # hide
 ```
@@ -216,8 +221,9 @@ We consider a constant current, and we solve a first time the problem. The curre
 
 ```@example main-mpc
 # Resolution
-t, x, y, θ, u, tf, iter, cons = solve_navigation(t0, x0, y0, θ0, xf, yf, θf,
-                                                current(x0, y0); display=false)
+t, x, y, θ, u, tf, iter, cons, ok = solve_navigation(t0, x0, y0, θ0, xf, yf, θf,
+                                                    current(x0, y0); display=false)
+@assert ok # hide
 
 println("Iterations: ", iter)
 println("Constraints violation: ", cons)
@@ -316,108 +322,170 @@ Note that the final position (shown in red) differs from the target position (sh
 
 In practice, we do not have the actual current data for the entire trajectory in advance, which is why we will regularly recalculate the optimal control. The idea is to update the optimal control at regular time intervals, taking into account the current at the position where the ship is located. We are therefore led to solve a number of problems with constant current, with this being updated regularly. This is an introduction to the so-called Model Predictive Control (MPC) methods.
 
-The MPC algorithm works as follows, with the current model $w(x, y)$ and $z = (x, y, \theta)$:
+Each plan goes all the way to the target, with a free final time: the horizon of the
+prediction is the whole remaining interval $[t, t_f]$, and it shrinks as the ship gets
+closer (a *shrinking-horizon* MPC). What is fixed is the time $\Delta t$ during which a plan
+is applied before the next one is computed. The algorithm, with the current model
+$w(x, y)$, the state $z = (x, y, \theta)$ and the position $(x, y)$:
 
 ```math
 \begin{array}{rl}
 \hline
-& \textbf{Input: } z_0,\ z_f,\ w,\ \Delta t,\ \varepsilon,\ N_{\max} \\
+& \textbf{Input: } z_0,\ z_f,\ w,\ \Delta t,\ \Delta t_{\min},\ \varepsilon,\ N_{\max} \\
 \hline
 1: & t \gets t_0, \quad z \gets z_0, \quad N \gets 1 \\
 2: & \textbf{repeat} \\
 3: & \quad w_N \gets w(x, y) \quad \triangleright \text{ measure the current at the position of the ship} \\
-4: & \quad (t_f, u) \gets \text{optimal control problem from } (t, z), \text{ constant current } w_N \\
-5: & \quad t^+ \gets \min(t + \Delta t,\ t_f) \\
-6: & \quad z \gets \text{state at } t^+ \text{ of the real system, driven by } u \\
-7: & \quad t \gets t^+, \quad N \gets N + 1 \\
-8: & \textbf{until } \|z - z_f\| \le \varepsilon \text{ or } t = t_f \text{ or } N > N_{\max} \\
+4: & \quad (t_f, u) \gets \text{optimal control problem from } (t, z), \text{ constant current } w_N, \\
+   & \quad \phantom{(t_f, u) \gets {}} \text{initialised by the previous plan} \quad \triangleright \text{ kept if the solve fails} \\
+5: & \quad \delta \gets \min\bigl(\Delta t,\ (t_f - t)/2\bigr); \quad \textbf{if } t_f - t \le \Delta t_{\min} \textbf{ then } \delta \gets t_f - t \\
+6: & \quad z \gets \text{state at } t + \delta \text{ of the real system, driven by } u \\
+7: & \quad t \gets t + \delta, \quad N \gets N + 1 \\
+8: & \textbf{until } \|(x, y) - (x_f, y_f)\| \le \varepsilon \text{ or } t = t_f \text{ or } N > N_{\max} \\
 \hline
 \end{array}
 ```
 
 The solve at line 4 is the optimal control problem of the first sections, restarted from the
-measured state; line 6 is the simulation of the real system of the previous section.
+measured state; line 6 is the simulation of the real system of the previous section. Two
+details matter for the result:
+
+- **The step shrinks near the target** (line 5). The drift during the last step is never
+  corrected; replanning more often at the end, half of the remaining time, makes that last
+  step short.
+- **Each solve starts from the previous plan** (line 4): it is already close to the new
+  solution, so the solver needs fewer iterations than from a straight line.
+- **Each solve is approximate anyway**: it assumes a constant current. Solving it to
+  $10^{-8}$ is wasted effort, and near the target Ipopt can then fail to meet the
+  tolerance and report the problem infeasible; $10^{-5}$ is enough. And since each solve
+  starts from a good point, Ipopt can be told to stay close to it, with the options of
+  [Keeping the warm start](@ref tutorial-continuation-warm-start) in the continuation
+  tutorial.
 
 The parameters are:
 
 - `Nmax`: maximum number of MPC iterations (safety limit)
-- `ε`: convergence tolerance - the algorithm stops when within this distance of the target
-- `Δt`: prediction horizon - how long to apply each computed control before re-planning
+- `ε`: tolerance on the position: the algorithm stops when the ship is within this distance
+  of the target
+- `Δt`: replanning period, the longest time a plan is applied before the next one is
+  computed (not the horizon of the prediction, which is the whole remaining interval)
+- `Δt_min`: below this remaining time, the last plan is applied to the end
 - `P`: number of discretization points for the optimal control solver
 
+The function takes `shrink` and `warm` to switch the first two details off, and passes
+any other keyword to the solver, for the comparison below.
+
 ```@example main-mpc
-function MPC(t0, x0, y0, θ0, xf, yf, θf, current)
+function MPC(t0, x0, y0, θ0, xf, yf, θf, current;
+             shrink=true, warm=true, verbose=true, options...)
 
-    Nmax = 20   # maximum number of iterations for the MPC method
-    ε = 1e-1    # radius on the final condition to stop calculations
-    Δt = 1.0    # fixed time step for the MPC method
-    P = 300      # number of discretization points for the solver
+    Nmax = 20      # maximum number of iterations for the MPC method
+    ε = 1e-2       # radius on the final position to stop calculations
+    Δt = 1.0       # replanning period
+    Δt_min = 0.1   # below this remaining time, the last plan is applied to the end
+    P = 300        # number of discretization points for the solver
 
-    t1 = t0
-    x1 = x0
-    y1 = y0
-    θ1 = θ0
-
+    t1, x1, y1, θ1 = t0, x0, y0, θ0
     data = []
+    plan = nothing
+    iterations_total = 0
+    failures = 0
 
     N = 1
     stop = false
+    verbose && println("     N    Position       Angle  Iterations       tf")
+    verbose && println("----------------------------------------------------")
 
     while !stop
-        
+
         # Retrieve the current at the current position
         w = current(x1, y1)
 
-        # Solve the problem
-        t, x, y, θ, u, tf, iter, cons = solve_navigation(t1, x1, y1, θ1, xf, yf, θf, w;
-                                                        grid_size=P, display=false)
-
-        # Calculate the next time
-        if (t1 + Δt < tf)
-            t2 = t1 + Δt
+        # Solve the problem, from the previous plan if warm; keep that plan if the solve fails
+        t, x, y, θ, u, tf, iter, cons, ok = solve_navigation(t1, x1, y1, θ1, xf, yf, θf, w;
+            plan=(warm ? plan : nothing), grid_size=P, display=false, options...)
+        iterations_total += iter
+        if ok
+            plan = (x=x, y=y, θ=θ, u=u, tf=tf)
+        elseif isnothing(plan)
+            error("the first solve failed")
         else
+            failures += 1
+            x, y, θ, u, tf = plan.x, plan.y, plan.θ, plan.u, plan.tf
+        end
+
+        # Calculate the next time: the step shrinks near the target
+        δ = shrink ? min(Δt, (tf - t1) / 2) : Δt
+        if t1 + δ ≥ tf || tf - t1 ≤ Δt_min
             t2 = tf
             stop = true
+        else
+            t2 = t1 + δ
         end
 
         # Store the data: the current initial time, the next time, the control,
         # and the plan computed at t1 (for the animation below)
         τ = range(t1, tf, 100)
-        push!(data, (t2, t1, x(t1), y(t1), θ(t1), u, tf, x.(τ), y.(τ)))
+        push!(data, (t2, t1, x1, y1, θ1, u, tf, x.(τ), y.(τ)))
 
         # Update the parameters of the MPC method: simulate reality
         t, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
         t1 = t2
-        x1 = x(t1)
-        y1 = y(t1)
-        θ1 = θ(t1)
+        x1, y1, θ1 = x(t1), y(t1), θ(t1)
 
-        # Calculate the distance to the target position
-        distance = norm([x1, y1, θ1] - [xf, yf, θf])
-        if N == 1
-            println("     N    Distance  Iterations   Constraints       tf")
-            println("------------------------------------------------------")
-        end
-        @printf("%6d", N)
-        @printf("%12.4f", distance)
-        @printf("%12d", iter)
-        @printf("%14.4e", cons)
-        @printf("%10.4f\n", tf)
-        if !((distance > ε) && (N < Nmax))
+        # Distance to the target: the position, and the angle apart
+        distance = hypot(x1 - xf, y1 - yf)
+        angle = abs(θ1 - θf)
+        verbose && @printf("%6d%12.2e%12.2e%12d%9.4f\n", N, distance, angle, iter, tf)
+        if distance ≤ ε || N ≥ Nmax
             stop = true
         end
 
-        #
         N += 1
 
     end
 
-    return data
+    return data, iterations_total, failures
 end
 
-data = MPC(t0, x0, y0, θ0, xf, yf, θf, current)
+mpc_options = (tol=1e-5,                                       # an approximate problem
+               mu_strategy="monotone", mu_init=1e-6,          # warm start of Ipopt
+               bound_push=route_to(:ipopt, bypass(1e-8)),
+               bound_frac=route_to(:ipopt, bypass(1e-8)))
+data, _, _ = MPC(t0, x0, y0, θ0, xf, yf, θf, current; mpc_options...)
 nothing # hide
 ```
+
+The details, added one at a time, on the same problem: the error at the end, on the position
+and on the angle, the number of plans, the total number of iterations of the solver, the
+number of failed solves, and the time.
+
+```@example main-mpc
+function final_error(data)
+    t2, t1, x1, y1, θ1, u = data[end][1:6]
+    _, x, y, θ = realistic_trajectory(t2, t1, x1, y1, θ1, u, current)
+    return hypot(x(t2) - xf, y(t2) - yf), abs(θ(t2) - θf)
+end
+println("                               position     angle  plans  iterations  failed  time (s)")
+for (name, shrink, warm, opts) in (
+        ("fixed step, cold start",         false, false, (;)),
+        ("+ shrinking step, warm start",   true,  true,  (;)),
+        ("+ tolerance 1e-5",               true,  true,  (tol=1e-5,)),
+        ("+ Ipopt warm-start options",     true,  true,  mpc_options))
+    start = time()
+    d, its, fails = MPC(t0, x0, y0, θ0, xf, yf, θf, current;
+                        shrink=shrink, warm=warm, verbose=false, opts...)
+    t = time() - start
+    e_pos, e_ang = final_error(d)
+    @printf("%-30s %9.1e %9.1e %6d %11d %7d %9.2f\n", name, e_pos, e_ang, length(d), its, fails, t)
+end
+```
+
+Shrinking the step makes the last step short, and the final error drops by more than an
+order of magnitude. Solving to a looser tolerance removes the failures and the iterations
+spent on them, and lowers the error again, since no stale plan is applied; the Ipopt options
+cut the time further. These numbers are for this problem: the timing in particular
+varies from one run to the other.
 
 ## Display
 
