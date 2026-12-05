@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Discretisation schemes and their order](@id tutorial-discretisation-methods)
 
 ```@raw html

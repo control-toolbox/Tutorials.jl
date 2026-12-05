@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Discrete continuation](@id tutorial-continuation)
 
 ```@raw html

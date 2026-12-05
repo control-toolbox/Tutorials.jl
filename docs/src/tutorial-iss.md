@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Indirect simple shooting](@id tutorial-indirect-simple-shooting)
 
 ```@raw html

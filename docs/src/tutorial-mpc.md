@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Model predictive control: a ship in a current](@id tutorial-mpc)
 
 ```@raw html
@@ -341,7 +337,6 @@ The MPC algorithm works as follows, with the current model $w(x, y)$ and $z = (x
 
 The solve at line 4 is the optimal control problem of the first sections, restarted from the
 measured state; line 6 is the simulation of the real system of the previous section.
-
 
 The parameters are:
 

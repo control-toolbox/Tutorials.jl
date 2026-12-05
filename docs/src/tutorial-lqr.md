@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Linear–quadratic regulator](@id tutorial-lqr)
 
 ```@raw html

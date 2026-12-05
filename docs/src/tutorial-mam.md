@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Minimal action method](@id tutorial-mam)
 
 ```@raw html

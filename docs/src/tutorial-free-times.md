@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Free initial and final times](@id tutorial-free-times)
 
 ```@raw html

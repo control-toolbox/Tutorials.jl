@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [The NLP, step by step](@id tutorial-nlp)
 
 ```@raw html

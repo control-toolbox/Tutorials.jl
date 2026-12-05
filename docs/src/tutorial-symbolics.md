@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Lagrangian mechanics with Symbolics: a cart-pole periodic orbit](@id tutorial-symbolics)
 
 ```@raw html

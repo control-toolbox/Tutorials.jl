@@ -37,10 +37,6 @@ features:
 ---
 ```
 
-```@meta
-Draft = false
-```
-
 ## Before you start
 
 These tutorials assume you have met `@def`, `solve` and `plot`. If not, start with

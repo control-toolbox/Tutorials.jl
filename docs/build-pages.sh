@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build the documentation once per page, each page alone: the page under test runs its
-# code, every other page is built in draft mode. A failing page is then easy to find, and
-# its time is its own.
+# code, every other page is built in draft mode (a `Draft = true` `@meta` block put at its
+# top). A failing page is then easy to find, and its time is its own.
 #
 # Usage, from anywhere:
 #
 #   docs/build-pages.sh [PAGE.md ...]   build each given page alone (default: every page
-#                                       of docs/src/ that opts out of draft mode)
+#                                       of docs/src/ that has @example blocks)
 #   docs/build-pages.sh --check         build once with every page in draft, with
 #                                       DOCS_CHECK=true: no code runs, a broken reference
 #                                       fails the build, the exit code is the build's.
@@ -17,9 +17,8 @@
 # that report a problem (an error, a warning, a block that failed to run). The site of the
 # last build is in docs/build/1, as after `julia --project=docs docs/make.jl`.
 #
-# The script switches pages to draft by editing their `Draft = false` marker in place, and
-# restores every page on exit, whatever happens (a failure, Ctrl-C). It does not use git:
-# uncommitted changes are kept. `docs/build-pages/` is git-ignored.
+# The script puts pages in draft by editing them in place, and restores every page on exit,
+# whatever happens (a failure, Ctrl-C). It does not use git: uncommitted changes are kept. `docs/build-pages/` is git-ignored.
 
 set -euo pipefail
 
@@ -36,9 +35,8 @@ restore() { cp -R "$BACKUP/." "$SRC/"; rm -rf "$BACKUP"; }
 trap restore EXIT
 
 if [ "${1:-}" = "--check" ]; then
-    for f in "$SRC"/*.md; do perl -0pi -e 's/Draft = false/Draft = true/' "$f"; done
     cd "$REPO_DIR"
-    DOCS_CHECK=true julia --project=docs docs/make.jl
+    DOCS_DRAFT=true DOCS_CHECK=true julia --project=docs docs/make.jl
     exit $?
 fi
 
@@ -47,7 +45,7 @@ if [ $# -gt 0 ]; then
 else
     PAGES=()
     while IFS= read -r f; do PAGES+=("$(basename "$f")"); done \
-        < <(grep -l 'Draft = false' "$SRC"/*.md | sort)
+        < <(grep -l '^```@example' "$SRC"/*.md | sort)
 fi
 
 mkdir -p "$OUT"
@@ -58,7 +56,7 @@ for page in "${PAGES[@]}"; do
     cp -R "$BACKUP/." "$SRC/"
     for f in "$SRC"/*.md; do
         [ "$(basename "$f")" = "$page" ] && continue
-        perl -0pi -e 's/Draft = false/Draft = true/' "$f"
+        printf '```@meta\nDraft = true\n```\n\n' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     done
     log="$OUT/${page%.md}.log"
     start=$(date +%s)

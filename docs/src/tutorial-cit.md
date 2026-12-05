@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Constraints at intermediate times](@id tutorial-for-constraints-at-intermediate-times)
 
 ```@raw html

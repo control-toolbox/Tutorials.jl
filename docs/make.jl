@@ -141,16 +141,13 @@ repo_url = "github.com/control-toolbox/Tutorials.jl"
 # ═══════════════════════════════════════════════════════════════════════════════
 # Configuration
 # ═══════════════════════════════════════════════════════════════════════════════
-# if draft is true, then the julia code from .md is not executed
-# to disable the draft mode in a specific markdown file, use the following:
-#=
-```@meta
-Draft = false
-```
-=#
-draft = false  # Draft mode: if true, @example blocks in markdown are not executed
+# draft = true: the Julia code of the pages is not executed (the pages are only rendered).
+# The documentation is built with every page live; `DOCS_DRAFT=true` builds it in draft
+# mode, for the check of CI.yml and for `docs/build-pages.sh`, which puts the other pages
+# in draft with a `Draft = true` `@meta` block.
+draft = get(ENV, "DOCS_DRAFT", "false") == "true"
 
-# The check of CI.yml (`docs/build-pages.sh --check`, which switches every page to draft):
+# The check of CI.yml (`docs/build-pages.sh --check`, which builds in draft mode):
 # nothing is deployed, and a problem Documenter only warns about on a normal build — a
 # broken `@ref` or `@extref`, a malformed block — fails the build.
 docs_check = get(ENV, "DOCS_CHECK", "false") == "true"

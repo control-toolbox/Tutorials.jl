@@ -17,7 +17,7 @@
 # the page when it prints "preview updated".
 #
 # This is a local tool: it does not change `make.jl`, and the build runs with whatever
-# `draft` setting and `@meta Draft` markers the sources have. `docs/build-preview*/` is
+# `DOCS_DRAFT` setting of the environment (every page runs its code by default). `docs/build-preview*/` is
 # git-ignored.
 
 set -euo pipefail

@@ -1,7 +1,3 @@
-```@meta
-Draft = false
-```
-
 # [Goddard: direct, then indirect](@id tutorial-goddard)
 
 ```@raw html
