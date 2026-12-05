@@ -56,7 +56,17 @@ u_exact(t) = t < 1 ? 1 : -1
 nothing # hide
 ```
 
-## [Free final time](@id tutorial-free-times-final)
+## The three cases
+
+The three formulations differ only by the variable and the criterion; each tab declares
+one, solves it by direct transcription and checks it against the exact solution. The
+tabs run in order: the second one compares its solution with the first.
+
+:::tabs key:free-times
+
+== Free final time
+
+### [Free final time](@id tutorial-free-times-final)
 
 The final time is the variable `tf`, used in the declaration of the time interval, and
 minimised. A positive lower bound on `tf` keeps the direct method away from the degenerate
@@ -104,9 +114,118 @@ Main.gallery_thumbnail(plt_f, "free-times") # hide
 plt_f # hide
 ```
 
-### Indirect shooting with a free final time
+== Free initial time
 
-The control is $+1$ then $-1$: the extremal is the concatenation of the two flows of
+### [Free initial time](@id tutorial-free-times-initial)
+
+Now the final time is fixed, $t_f = 0$, and the latest initial time is sought: $t_0$ is
+the variable, and it is maximised, that is $-t_0$ is minimised.
+
+```@example free-times
+tf0 = 0
+ocp_i = @def begin
+    t0 ∈ R, variable           # the initial time is free
+    t ∈ [t0, tf0], time
+    x ∈ R², state
+    u ∈ R, control
+    -1 ≤ u(t) ≤ 1
+    0.05 ≤ -t0 ≤ Inf
+    x(t0) == xa
+    x(tf0) == xb
+    ẋ(t) == [x₂(t), u(t)]
+    -t0 → min
+end
+
+sol_i = solve(ocp_i; grid_size=100, display=false)
+@printf("t0 = %.6f (exact: -2)\n", variable(sol_i))
+```
+
+No new computation is needed to know the answer. The dynamics does not depend on time:
+if $t \mapsto (x(t), u(t))$ is a solution on $[0, 2]$, then $t \mapsto (x(t+2), u(t+2))$
+is a solution on $[-2, 0]$, with the same duration. Both problems ask for the shortest
+transfer; only the place of the interval on the time axis differs. The direct solutions
+agree, up to the shift:
+
+```@example free-times
+Ti = time_grid(sol_i)
+shift = maximum(norm(state(sol_i)(t) - state(sol_f)(t + 2)) for t in Ti)
+@printf("max |x_i(t) - x_f(t + 2)| = %.2e\n", shift)
+```
+
+```@example free-times
+@assert abs(variable(sol_i) + 2) < 1e-3   # hide
+@assert shift < 2e-2                      # hide
+nothing                                   # hide
+```
+
+The condition of a free time moves with it: here it is on the Hamiltonian at the
+**initial** time, $H(t_0) = 1$; the shooting function [below](@ref "Indirect shooting with a free final time")
+is otherwise unchanged.
+
+== Both free
+
+### [Free initial and final times](@id tutorial-free-times-final-initial)
+
+With both times free, the variable has two components. The duration $t_f - t_0$ is still
+2 at the optimum, but the criterion must now decide where the interval lies. Here the
+initial time is maximised, with both times in $[0.05, 10]$:
+
+```@example free-times
+ocp_b = @def begin
+    v = (s0, sf) ∈ R², variable   # both times are free
+    t ∈ [s0, sf], time
+    x ∈ R², state
+    u ∈ R, control
+    -1 ≤ u(t) ≤ 1
+    0.05 ≤ s0 ≤ 10
+    0.05 ≤ sf ≤ 10
+    0.01 ≤ sf - s0 ≤ Inf
+    x(s0) == xa
+    x(sf) == xb
+    ẋ(t) == [x₂(t), u(t)]
+    s0 → max
+end
+
+sol_b = solve(ocp_b; grid_size=100, display=false)
+s0, sf = variable(sol_b)
+@printf("t0 = %.6f   tf = %.6f   tf - t0 = %.6f\n", s0, sf, sf - s0)
+```
+
+```@example free-times
+@assert abs(sf - 10) < 1e-3 && abs(sf - s0 - 2) < 1e-3   # hide
+nothing                                                  # hide
+```
+
+To start as late as possible, the transfer ends at the latest allowed time, $t_f = 10$,
+and starts 2 time units before. Without the bound on $t_f$ the problem would have no
+solution: the interval could slide to infinity.
+
+:::
+
+## The three solutions on one clock
+
+The three wagons below follow the three solutions, on a common clock: the same motion,
+at three places on the time axis.
+
+```@example free-times
+function wagon(label, sol)
+    T = time_grid(sol)
+    return (label=label, t=T, x=[state(sol)(t)[1] for t in T],
+            u=control(sol).(T))
+end
+Main.animation("wagons";  # hide
+    alt="Three wagons on parallel rails, on a common clock from t = -2 to t = 10. " * # hide
+        "Each one accelerates then brakes over 2 time units: the free initial time " * # hide
+        "one on [-2, 0], the free final time one on [0, 2], the one with both " * # hide
+        "times free on [8, 10].", # hide
+    tlim=[-2.5, 10.5], xlim=[-0.05, 1.1], target=1, # hide
+    wagons=[wagon("free t0", sol_i), wagon("free tf", sol_f), # hide
+            wagon("free t0, tf", sol_b)]) # hide
+```
+
+## Indirect shooting with a free final time
+
+We come back to the first case. The control is $+1$ then $-1$: the extremal is the concatenation of the two flows of
 these controls. The flows are built from the problem; since it has a variable, they take
 its value through the keyword `variable`.
 
@@ -158,108 +277,6 @@ The shooting recovers the exact values. The extremal, drawn over the direct solu
 p0, t1, tf_s = ξ[1:2], ξ[3], ξ[4]
 extremal = (f_pos * (t1, f_neg))((t0, tf_s), xa, p0; variable=tf_s)
 plot!(plt_f, extremal; label="indirect", color=2, linestyle=:dash)
-```
-
-## [Free initial time](@id tutorial-free-times-initial)
-
-Now the final time is fixed, $t_f = 0$, and the latest initial time is sought: $t_0$ is
-the variable, and it is maximised, that is $-t_0$ is minimised.
-
-```@example free-times
-tf0 = 0
-ocp_i = @def begin
-    t0 ∈ R, variable           # the initial time is free
-    t ∈ [t0, tf0], time
-    x ∈ R², state
-    u ∈ R, control
-    -1 ≤ u(t) ≤ 1
-    0.05 ≤ -t0 ≤ Inf
-    x(t0) == xa
-    x(tf0) == xb
-    ẋ(t) == [x₂(t), u(t)]
-    -t0 → min
-end
-
-sol_i = solve(ocp_i; grid_size=100, display=false)
-@printf("t0 = %.6f (exact: -2)\n", variable(sol_i))
-```
-
-No new computation is needed to know the answer. The dynamics does not depend on time:
-if $t \mapsto (x(t), u(t))$ is a solution on $[0, 2]$, then $t \mapsto (x(t+2), u(t+2))$
-is a solution on $[-2, 0]$, with the same duration. Both problems ask for the shortest
-transfer; only the place of the interval on the time axis differs. The direct solutions
-agree, up to the shift:
-
-```@example free-times
-Ti = time_grid(sol_i)
-shift = maximum(norm(state(sol_i)(t) - state(sol_f)(t + 2)) for t in Ti)
-@printf("max |x_i(t) - x_f(t + 2)| = %.2e\n", shift)
-```
-
-```@example free-times
-@assert abs(variable(sol_i) + 2) < 1e-3   # hide
-@assert shift < 2e-2                      # hide
-nothing                                   # hide
-```
-
-The condition of a free time moves with it: here it is on the Hamiltonian at the
-**initial** time, $H(t_0) = 1$, and the shooting function above is unchanged otherwise.
-
-## [Free initial and final times](@id tutorial-free-times-final-initial)
-
-With both times free, the variable has two components. The duration $t_f - t_0$ is still
-2 at the optimum, but the criterion must now decide where the interval lies. Here the
-initial time is maximised, with both times in $[0.05, 10]$:
-
-```@example free-times
-ocp_b = @def begin
-    v = (s0, sf) ∈ R², variable   # both times are free
-    t ∈ [s0, sf], time
-    x ∈ R², state
-    u ∈ R, control
-    -1 ≤ u(t) ≤ 1
-    0.05 ≤ s0 ≤ 10
-    0.05 ≤ sf ≤ 10
-    0.01 ≤ sf - s0 ≤ Inf
-    x(s0) == xa
-    x(sf) == xb
-    ẋ(t) == [x₂(t), u(t)]
-    s0 → max
-end
-
-sol_b = solve(ocp_b; grid_size=100, display=false)
-s0, sf = variable(sol_b)
-@printf("t0 = %.6f   tf = %.6f   tf - t0 = %.6f\n", s0, sf, sf - s0)
-```
-
-```@example free-times
-@assert abs(sf - 10) < 1e-3 && abs(sf - s0 - 2) < 1e-3   # hide
-nothing                                                  # hide
-```
-
-To start as late as possible, the transfer ends at the latest allowed time, $t_f = 10$,
-and starts 2 time units before. Without the bound on $t_f$ the problem would have no
-solution: the interval could slide to infinity.
-
-## The three solutions on one clock
-
-The three wagons below follow the three solutions, on a common clock: the same motion,
-at three places on the time axis.
-
-```@example free-times
-function wagon(label, sol)
-    T = time_grid(sol)
-    return (label=label, t=T, x=[state(sol)(t)[1] for t in T],
-            u=control(sol).(T))
-end
-Main.animation("wagons";  # hide
-    alt="Three wagons on parallel rails, on a common clock from t = -2 to t = 10. " * # hide
-        "Each one accelerates then brakes over 2 time units: the free initial time " * # hide
-        "one on [-2, 0], the free final time one on [0, 2], the one with both " * # hide
-        "times free on [8, 10].", # hide
-    tlim=[-2.5, 10.5], xlim=[-0.05, 1.1], target=1, # hide
-    wagons=[wagon("free t0", sol_i), wagon("free tf", sol_f), # hide
-            wagon("free t0, tf", sol_b)]) # hide
 ```
 
 ## See also
