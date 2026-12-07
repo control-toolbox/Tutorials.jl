@@ -58,18 +58,14 @@ for f in ("Manifest.toml", "Project.toml")
     cp(joinpath(@__DIR__, f), joinpath(@__DIR__, "src", "public", "assets", f); force=true)
 end
 
-# Logo (the OptimalControl.jl one): `logo.svg` is tracked; `logo-dark.svg` is the same file
-# with the white backdrop swapped for the VitePress dark surface (#1b1b1f), generated here
-# and git-ignored. Both are staged into `src/public/`, since creating that folder makes
-# DocumenterVitepress skip its own copy of the logo: the hero of the home page reads them
-# from there, and the navbar uses `/logo.svg` (recoloured in dark mode by style.css).
-write(
-    joinpath(@__DIR__, "src", "assets", "logo-dark.svg"),
-    replace(read(joinpath(@__DIR__, "src", "assets", "logo.svg"), String), "#ffffff" => "#1b1b1f"),
+# Logo (the OptimalControl.jl one): `logo.svg` is tracked and staged into `src/public/`,
+# since creating that folder makes DocumenterVitepress skip its own copy of the logo. The
+# navbar reads it from there (recoloured in dark mode by style.css).
+cp(
+    joinpath(@__DIR__, "src", "assets", "logo.svg"),
+    joinpath(@__DIR__, "src", "public", "logo.svg");
+    force=true,
 )
-for f in ("logo.svg", "logo-dark.svg")
-    cp(joinpath(@__DIR__, "src", "assets", f), joinpath(@__DIR__, "src", "public", f); force=true)
-end
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Gallery thumbnails

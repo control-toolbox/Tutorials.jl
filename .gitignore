@@ -21,8 +21,6 @@ docs/build/
 docs/site/
 # docs/src/public/ is populated by docs/make.jl (TOML snapshots) for VitePress
 docs/src/public/
-# logo-dark.svg is generated from logo.svg by docs/make.jl
-docs/src/assets/logo-dark.svg
 
 # --------------------
 # Julia Environment Files
