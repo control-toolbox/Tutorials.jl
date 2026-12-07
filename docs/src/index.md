@@ -6,10 +6,6 @@ hero:
   name: Tutorials
   text: Optimal control, worked out
   tagline: Problems and techniques for OptimalControl.jl, each page run at build time — from the discretisation of a problem to a ship steered in a current.
-  image:
-    light: /logo.svg
-    dark: /logo-dark.svg
-    alt: OptimalControl.jl logo
   actions:
     - theme: brand
       text: Browse the tutorials

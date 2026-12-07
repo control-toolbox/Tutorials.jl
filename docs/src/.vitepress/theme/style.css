@@ -440,27 +440,11 @@ mjx-container svg path {
    (Plots output, rendered on white with an empty alt) are inverted onto the dark surface:
    invert(a) maps white to 255·(1−a), a = 1 − 27/255 ≈ 0.894 lands on #1b1b1f, and
    hue-rotate(180deg) turns the coloured marks back toward their hue. The gallery
-   thumbnails get the same treatment. The hero of the home page swaps an exact
-   light/dark SVG pair instead. */
+   thumbnails get the same treatment. */
 .dark .VPNavBarTitle .VPImage,
 .dark .vp-doc img[alt=""],
 .dark .tuto-card-thumb {
   filter: invert(0.894) hue-rotate(180deg);
-}
-
-/* Home page hero: VitePress gives the text column at most 592px (about half), so
-   "Optimal control, worked out" wraps; widen it to 60 % of the container, the logo keeps
-   the rest. Selectors one class longer than VPHero's scoped ones, so they win. */
-@media (min-width: 960px) {
-  .VPHome .VPHero.has-image .container .main {
-    width: 60%;
-    max-width: 60%;
-  }
-  .VPHome .VPHero.has-image .heading .name,
-  .VPHome .VPHero.has-image .heading .text,
-  .VPHome .VPHero.has-image .main .tagline {
-    max-width: none;
-  }
 }
 
 /* A figure with a caption (<figure>): centred, caption in the muted text colour. */
