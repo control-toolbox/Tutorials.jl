@@ -56,14 +56,14 @@ jobs:
         with:
           key: ${{ secrets.SSH_KEY }}
       - name: Cache Julia artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.julia/artifacts
           key: ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-artifacts-${{ hashFiles('**/Project.toml') }}
           restore-keys: |
             ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-artifacts-
       - name: Cache Julia compiled code
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.julia/compiled
           key: ${{ runner.os }}-julia-${{ steps.julia.outputs.julia-version }}-compiled-${{ hashFiles('**/Project.toml') }}
