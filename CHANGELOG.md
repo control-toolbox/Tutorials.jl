@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 
 - A home page with a hero, as on the OptimalControl.jl site: its logo, a tagline, and a
@@ -38,9 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI** is now the draft check of the site (`docs/build-pages.sh --check`): no tutorial
   code runs, a broken `@ref`/`@extref` or a VitePress error fails it. It runs on `main`
   and on a pull request with the label `run ci github-runner`.
-- Build the documentation against `OptimalControl` v3.0.0-beta (#91):
-  `docs/Project.toml` now requires `OptimalControl = "3"` (resolved from
-  `ct-registry`), `MadNLP = "0.10"` and `OrdinaryDiffEq = "7"`.
+- Build the documentation against `OptimalControl` v3 (#91):
+  `docs/Project.toml` now requires `OptimalControl = "3.0.1"`, `MadNLP = "0.10"` and
+  `OrdinaryDiffEq = "7"`.
 - Tutorial pages updated for the v3 API: `variable=` on NonFixed flows,
   `saveat` dropped from flow calls, `ad(X, f)` replaces `⋅`, constrained flows
   use `multipliers=g => μ`, and the NLP step-by-step pipeline goes through
@@ -67,5 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while it has no `## [X.Y.Z]` section yet: with nothing to release, the job succeeds.
 - `docs/make.jl` sets `GKSwstype=100`: a figure saved before any figure was shown made GR
   start its viewer and wait for it, and the local build hung.
+- The links to `Project.toml` and `Manifest.toml` on the home page opened the 404 page.
 - The DeepWiki badge of the README (its image no longer loaded) and the MadNLP.jl link of
   the NLP tutorial.
