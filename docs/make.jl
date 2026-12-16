@@ -14,6 +14,10 @@ push!(LOAD_PATH, joinpath(@__DIR__, ".."))
 # for it: on a machine with a display, the build hangs at 0 % CPU, with no message.
 ENV["GKSwstype"] = "100"
 
+# The VitePress router takes a link to an unknown extension for a page: a click on
+# `assets/Project.toml` showed the 404 page. Declared here, `.toml` files are downloaded.
+ENV["VITE_EXTRA_EXTENSIONS"] = "toml"
+
 using CTBase
 using Documenter
 using DocumenterInterLinks
