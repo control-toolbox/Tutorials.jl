@@ -31,11 +31,9 @@ Base.showable(::MIME"image/png", ::Plots.Plot) = false
 # ═══════════════════════════════════════════════════════════════════════════════
 # InterLinks
 # ═══════════════════════════════════════════════════════════════════════════════
-# The pages run OptimalControl v3 (docs/Project.toml), whose documentation is published
-# under `dev/` while v3 is a beta: `stable/` is still v2, with other page ids and another
-# API. Link to the documentation of the code the pages run; switch back to `stable/` once
-# OptimalControl v3.0.0 is released.
-const OC_DOCS = "https://control-toolbox.org/OptimalControl.jl/dev/"
+# The pages run OptimalControl v3 (docs/Project.toml): link to its stable documentation,
+# which is v3 since the release of OptimalControl v3.0.1.
+const OC_DOCS = "https://control-toolbox.org/OptimalControl.jl/stable/"
 links = InterLinks(
     "OptimalControl" => (
         OC_DOCS,

@@ -32,9 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **LQR**: checked against the Riccati equation; the matrix form no longer needs
   `backend=:default`.
 - Sidebar regrouped: Modelling, Direct methods, Indirect methods, Applications.
-- Every `@extref` points to the OptimalControl v3 documentation (`dev/` while v3 is a
-  beta), with the v3 page ids; the v2 ids no longer resolved against the code the pages
-  run.
+- Every `@extref` points to the stable OptimalControl documentation, which is now v3, with
+  the v3 page ids; the v2 ids no longer resolved against the code the pages run.
 - `.markdownlint.json` follows ct-conventions `GEN2`.
 - **CI** is now the draft check of the site (`docs/build-pages.sh --check`): no tutorial
   code runs, a broken `@ref`/`@extref` or a VitePress error fails it. It runs on `main`
@@ -68,3 +67,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while it has no `## [X.Y.Z]` section yet: with nothing to release, the job succeeds.
 - `docs/make.jl` sets `GKSwstype=100`: a figure saved before any figure was shown made GR
   start its viewer and wait for it, and the local build hung.
+- The DeepWiki badge of the README (its image no longer loaded) and the MadNLP.jl link of
+  the NLP tutorial.

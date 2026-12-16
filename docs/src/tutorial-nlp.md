@@ -107,7 +107,7 @@ nlp_sol_ipopt = ipopt(nlp; print_level=5, mu_strategy="adaptive", tol=1e-8, sb="
 nothing # hide
 ```
 
-Or with [MadNLP.jl](https://madnlp.github.io/MadNLP.jl):
+Or with [MadNLP.jl](https://madsuite.org/MadNLP.jl/stable/):
 
 ```@example main-nlp
 using MadNLP
