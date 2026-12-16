@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "2f9759c242d6cea6fbc5fcf2d4985748fbf0be7e"
+project_hash = "4972de5ee27eaadc1ffacb8af10a6ff85b576cf2"
 
 [[deps.ADNLPModels]]
 deps = ["ADTypes", "DifferentiationInterface", "ForwardDiff", "LinearAlgebra", "NLPModels", "ReverseDiff", "SparseArrays", "SparseConnectivityTracer", "SparseMatrixColorings"]
@@ -2725,7 +2725,7 @@ version = "1.4.0"
 [[deps.Tutorials]]
 path = "/home/runner/work/Tutorials.jl/Tutorials.jl"
 uuid = "cb10daa6-a5e5-4c25-a171-ae181b8ea3c9"
-version = "0.5.3"
+version = "0.6.0"
 
 [[deps.UUIDs]]
 deps = ["Random", "SHA"]
