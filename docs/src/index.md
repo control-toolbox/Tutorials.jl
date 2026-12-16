@@ -12,7 +12,7 @@ hero:
       link: /#home-gallery
     - theme: alt
       text: OptimalControl.jl
-      link: https://control-toolbox.org/OptimalControl.jl/dev/
+      link: https://control-toolbox.org/OptimalControl.jl/stable/
     - theme: alt
       text: GitHub
       link: https://github.com/control-toolbox/Tutorials.jl
